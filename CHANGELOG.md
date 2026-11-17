@@ -11,6 +11,9 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
   `utf8=true`) is now detected from the function signatures, not from the
   version. Builds without a version resource (e.g. the official 3.7.6 ARM64
   package) now also get UTF-8 paths.
+- The FFTW hint on Windows now names the right system folder for the
+  architecture (x64: System32, x86: SysWOW64). On ARM64 it no longer points
+  to fftw.org, which has x86/x64 binaries only.
 
 ## v4.0 (20261116)
 

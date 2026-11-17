@@ -1183,11 +1183,29 @@ void CAvisynthInfo::GetDLLDependencies(std::string s_dll, std::string &s_depende
     if ((sTemp.find("libfftw3f_threads.so.3") != std::string::npos) || (sTemp.find("libfftw3f.so.3") != std::string::npos))
       s_hint += "The single precision FFTW library doesn't seem to be installed\n      (Debian/Ubuntu: libfftw3-single3, Fedora: fftw-libs-single, Arch: fftw)\n";
 #endif
+#ifdef _WIN32
+    auto FFTWHint = [&](const char *pszName, const char *pszAlias)
+    {
+      std::string sName = utils.StrFormat("\'%s\'", pszName);
+      std::string sHint = sName + pszAlias;
+#if defined(_M_ARM64) || defined(__aarch64__)
+      // fftw.org provides x86/x64 Windows binaries only
+      sHint += " is needed as an ARM64 build (e.g. from MSYS2 clangarm64 or llvm-mingw),\n"
+               "      fftw.org provides x86/x64 binaries only.\n\n      " + sName + " should be placed in \"System32\"\n";
+#else
+      sHint += " can be downloaded here:\n      http://www.fftw.org/install/windows.html\n\n      " + sName;
+      sHint += PROCESS_64 ? " (64 Bit) should be placed in \"System32\"\n"
+                          : " (32 Bit) should be placed in \"SysWOW64\" (\"System32\" on 32 Bit Windows)\n";
+#endif
+      return sHint;
+    };
+
     if (sTemp.find("libfftw3f-3.dll") != std::string::npos)
-      s_hint += "\'libfftw3f-3.dll\' can be downloaded here:\n      http://www.fftw.org/install/windows.html\n\n      \'libfftw3f-3.dll\' should be placed in \"System32\" and/or \"SysWoW64\"\n";
+      s_hint += FFTWHint("libfftw3f-3.dll", "");
 
     if (sTemp.find("fftw3.dll") != std::string::npos)
-      s_hint += "\'fftw3.dll\' (aka \'libfftw3f-3.dll\') can be downloaded here:\n      http://www.fftw.org/install/windows.html\n\n      \'fftw3.dll\' should be placed in \"System32\" and/or \"SysWoW64\"\n";
+      s_hint += FFTWHint("fftw3.dll", " (aka \'libfftw3f-3.dll\')");
+#endif
   }
 
   s_hint.erase(s_hint.find_last_not_of("\n") + 1);
