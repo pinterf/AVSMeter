@@ -53,8 +53,8 @@ public:
   bool                     bIs64BitAVSDLL;
   bool                     bIsAVSPlus;
   bool                     bIsMTVersion;
-  bool                     bImportUtf8;      // Import(utf8=true): AviSynth+ r2487+
-  bool                     bLoadPluginUtf8;  // LoadPlugin(utf8=true): AviSynth+ 3.7.6+
+  bool                     bImportUtf8;      // Import(utf8=true), probed via $Plugin!Import!Param$
+  bool                     bLoadPluginUtf8;  // LoadPlugin(utf8=true), probed via $Plugin!LoadPlugin!Param$
   size_t                   nLoadPlugInterval;
 
 private:

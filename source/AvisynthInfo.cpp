@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iterator>
 #include <system_error>
@@ -342,15 +343,26 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
       sVersionString = "Error: Cannot invoke \"VersionString\"";
     }
 
+    // Each built-in function's signature is in the global "$Plugin!<name>!Param$", e.g. "s+[utf8]b".
+    // Probe it instead of guessing from version numbers: builds without a version resource exist.
+    auto HasUtf8Param = [&](const char *pszFunction)
+    {
+      try
+      {
+        std::string sVar = std::string("$Plugin!") + pszFunction + "!Param$";
+        AVSValue params = AVS_env->GetVar(sVar.c_str());
+        return params.IsString() && (strstr(params.AsString(""), "[utf8]b") != nullptr);
+      }
+      catch (...)
+      {
+        return false;
+      }
+    };
+
     if (bIsAVSPlus)
     {
-      // Revision as in "AviSynth+ 3.7.6 (r4929, ...)"; release branches are numbered differently, use the file version where possible
-      size_t pos = sVersionString.find("(r");
-      bImportUtf8 = (pos != std::string::npos) && (atoi(sVersionString.c_str() + pos + 2) >= 2487);
-
-      int iMajor = 0, iMinor = 0, iPatch = 0;
-      sscanf(sFileVersion.c_str(), "%d.%d.%d", &iMajor, &iMinor, &iPatch);
-      bLoadPluginUtf8 = (iMajor * 10000 + iMinor * 100 + iPatch) >= 30706;
+      bImportUtf8 = HasUtf8Param("Import");
+      bLoadPluginUtf8 = HasUtf8Param("LoadPlugin");
     }
 
     if (AVS_env->FunctionExists("ListAutoloadDirs")) //Avisynth+ 3.7.4 and later
@@ -360,7 +372,7 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
         // AviSynth+ 3.7.6+: ANSI by default ('?' for unmappable chars), UTF-8 on request
         AVSValue utf8_arg = true;
         const char *utf8_name = "utf8";
-        AVSValue sDirs = bLoadPluginUtf8 ?
+        AVSValue sDirs = HasUtf8Param("ListAutoloadDirs") ?
           AVS_env->Invoke("ListAutoloadDirs", AVSValue(&utf8_arg, 1), &utf8_name) :
           AVS_env->Invoke("ListAutoloadDirs", AVSValue(&foo, 0));
         utils.StrTokenize(sDirs.AsString(""), vAutoloadDirs, "\n", false);

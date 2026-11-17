@@ -3,6 +3,15 @@
 Versions now have two parts (4.0, 4.1, ...). Releases up to 3.0.9.0 by
 Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
+## Unreleased
+
+### Fixes
+
+- AviSynth+ UTF-8 support (`Import`, `LoadPlugin`, `ListAutoloadDirs` with
+  `utf8=true`) is now detected from the function signatures, not from the
+  version. Builds without a version resource (e.g. the official 3.7.6 ARM64
+  package) now also get UTF-8 paths.
+
 ## v4.0 (20261116)
 
 First release of the continuation by Ferenc Pintér (pinterf), after 3.0.9.0
