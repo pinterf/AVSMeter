@@ -57,6 +57,46 @@ namespace
     DWORD dwSize = sizeof(dw_value);
     return ::RegGetValueW(HKEY_LOCAL_MACHINE, pwszCurrentVersionKey, pwsz_value, RRF_RT_REG_DWORD, NULL, &dw_value, &dwSize) == ERROR_SUCCESS;
   }
+
+  // Architecture of the OS itself, not of this process: an x86 or x64 build
+  // runs emulated on ARM64. IsWow64Process2 (Windows 10 1709+) reports the
+  // native machine also for an emulated x64 process, where GetNativeSystemInfo
+  // returns AMD64; the latter is the fallback for Windows 7 and 8.
+  std::string OsArchitecture()
+  {
+    const USHORT wMachineI386  = 0x014c; // IMAGE_FILE_MACHINE_I386
+    const USHORT wMachineAMD64 = 0x8664; // IMAGE_FILE_MACHINE_AMD64
+    const USHORT wMachineARM64 = 0xAA64; // IMAGE_FILE_MACHINE_ARM64 (not in older SDKs)
+
+    typedef BOOL(WINAPI *IsWow64Process2Ptr)(HANDLE, USHORT *, USHORT *);
+    HMODULE hKernel32 = ::GetModuleHandleW(L"kernel32.dll");
+    IsWow64Process2Ptr pIsWow64Process2 = hKernel32 ? (IsWow64Process2Ptr)::GetProcAddress(hKernel32, "IsWow64Process2") : NULL;
+
+    USHORT wProcessMachine = 0, wNativeMachine = 0;
+    if (pIsWow64Process2 && pIsWow64Process2(::GetCurrentProcess(), &wProcessMachine, &wNativeMachine))
+    {
+      if (wNativeMachine == wMachineARM64)
+        return "(ARM64)";
+      if (wNativeMachine == wMachineAMD64)
+        return "(x64)";
+      if (wNativeMachine == wMachineI386)
+        return "(x86)";
+    }
+
+    SYSTEM_INFO si = {};
+    ::GetNativeSystemInfo(&si);
+    switch (si.wProcessorArchitecture)
+    {
+      case 12: // PROCESSOR_ARCHITECTURE_ARM64
+        return "(ARM64)";
+      case PROCESSOR_ARCHITECTURE_AMD64:
+        return "(x64)";
+      case PROCESSOR_ARCHITECTURE_INTEL:
+        return "(x86)";
+      default:
+        return platform::Is64BitOS() ? "(64 Bit)" : "(32 Bit)";
+    }
+  }
 }
 
 
@@ -67,9 +107,7 @@ std::string platform::OsVersion()
   std::string sOSVersion = "Unknown OS Version";
   std::string sOSAddendum = "";
 
-  std::string sArchitecture = "(x86)";
-  if (Is64BitOS())
-    sArchitecture = "(x64)";
+  std::string sArchitecture = OsArchitecture();
 
   HMODULE hMod = ::GetModuleHandleA("ntdll.dll");
   if (!hMod)

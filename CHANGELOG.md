@@ -14,6 +14,8 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 - The FFTW hint on Windows now names the right system folder for the
   architecture (x64: System32, x86: SysWOW64). On ARM64 it no longer points
   to fftw.org, which has x86/x64 binaries only.
+- The OS line names ARM64 Windows "(ARM64)" instead of "(x64)", also for the
+  x86 and x64 builds running emulated there.
 
 ## v4.0 (20261116)
 
