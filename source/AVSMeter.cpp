@@ -2805,7 +2805,8 @@ void PrintUsage()
 
   PrintConsole(true, COLOR_EMPHASIS, "  For more info on the command line switches and INI file\n");
   PrintConsole(true, COLOR_EMPHASIS, "  settings read the documentation (AVSMeter.html) included\n");
-  PrintConsole(true, COLOR_EMPHASIS, "  in the distribution package.\n");
+  PrintConsole(true, COLOR_EMPHASIS, "  in the distribution package.\n\n");
+  PrintConsole(true, COLOR_EMPHASIS, "  Source, issues, updates: https://github.com/pinterf/AVSMeter\n");
 
   PrintConsole(true, COLOR_DEFAULT, "\n");
   return;

@@ -1,5 +1,7 @@
 # Changelog
 
+Source, issues, updates: https://github.com/pinterf/AVSMeter
+
 Versions now have two parts (4.0, 4.1, ...). Releases up to 3.0.9.0 by
 Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
