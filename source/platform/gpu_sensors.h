@@ -24,7 +24,8 @@
 
 namespace platform
 {
-  // GPU information and sensor readings. Windows: GPU-Z shared memory interface.
+  // GPU information and sensor readings. Windows: GPU-Z shared memory interface when GPU-Z runs,
+  // otherwise the GPU performance counters of Windows (PDH, Windows 10 1709+) and DXGI adapter info.
   // POSIX: NVIDIA Management Library (libnvidia-ml.so.1, loaded at run time), or for AMD (amdgpu)
   // and Intel (i915, xe) sysfs, hwmon and the DRM fdinfo of this process.
   class GpuSensors
@@ -61,10 +62,13 @@ namespace platform
       bool        DynamicMem;
       bool        DedicatedMem;
       bool        Power;          // power reading available
+      std::string SharedMemName = "Dynamic"; // label of MemoryUsedDynamic (GPU-Z: "Dynamic", counters: "Shared")
+      std::string Source;         // where the readings come from, for the log
     } data;
 
     // Init() sets bInitialized, or sError on failure; it reads data on success.
     // s_select (lower case): "" = default GPU; POSIX: "nvidia", an NVML index ("0", "1", ...), "amd" or "intel".
+    // Windows: "gpuz", "nvidia", "amd", "intel", "qualcomm" or an adapter index ("0", "1", ...).
     void Init(const std::string &s_select = "");
     void Release();
     void ReadSensors();
@@ -82,6 +86,11 @@ namespace platform
     Drm *pDrm = nullptr;
     bool InitNvml(unsigned int ui_index, const std::string &s_select);
     bool InitDrm(unsigned int ui_vendor);
+    struct Pdh;
+    Pdh *pPdh = nullptr;
+    bool InitGpuz();
+    bool InitPdh(const std::string &s_select);
+    void ReadSensorsPdh();
   };
 }
 

@@ -164,7 +164,7 @@ if(WIN32)
     endif()
   endif()
 
-  target_link_libraries(AVSMeter PRIVATE kernel32 user32 advapi32 shell32 psapi version)
+  target_link_libraries(AVSMeter PRIVATE kernel32 user32 advapi32 shell32 psapi version pdh dxgi)
 endif()
 if(NOT MSVC)
   find_package(Threads REQUIRED)

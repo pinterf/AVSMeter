@@ -10,7 +10,8 @@ but untested.
 
 It reports clip information, minimum/maximum/average processing speed, audio
 speed relative to realtime, CPU and memory usage, and optional GPU/VPU sensor
-data (Windows: through GPU-Z; Linux: NVIDIA, and experimentally AMD and Intel).
+data (Windows: GPU-Z or the Windows GPU counters; Linux: NVIDIA, and
+experimentally AMD and Intel).
 It can inspect the installed AviSynth environment and plugin dependencies, and
 export logs and CSV data.
 
@@ -105,9 +106,13 @@ loads `avisynth.dll` through Windows DLL search rules. The `AVSDLL` entry in
 `AVSMeter.ini` / `AVSMeter64.ini` can select a fully qualified DLL path. AviSynth
 and individual script plugins may require additional runtime DLLs of their own.
 
-GPU monitoring is optional. On Windows, start GPU-Z before using `-gpu`. AVSMeter reads
-GPU-Z's `GPUZShMem` shared-memory interface. **There is no GPU library to copy
-or link**, and AVSMeter itself does not require a CUDA/OpenCL SDK. Filters used
+GPU monitoring is optional. On Windows, `-gpu` reads GPU-Z's `GPUZShMem`
+shared-memory interface when GPU-Z is running (it also gives the power draw),
+otherwise the GPU performance counters of Windows (Windows 10 1709+, any GPU,
+also ARM64; GPU usage is engine busy time as in Task Manager, no power reading).
+`-gpu=nvidia|amd|intel|qualcomm|n` selects the GPU, `-gpu=gpuz` requires GPU-Z.
+**There is no GPU library to copy or link**, and AVSMeter itself does not
+require a CUDA/OpenCL SDK. Filters used
 by a script can have separate GPU requirements. On Linux GPU-Z is not needed; see
 [GPU sensors on Linux](#gpu-sensors-on-linux).
 

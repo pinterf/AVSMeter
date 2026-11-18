@@ -111,9 +111,9 @@
 
 
 
-      Displays GPU/VPU usage (Windows: requires GPU-Z)<br>
+      Displays GPU/VPU usage (Windows: GPU-Z if it runs, otherwise the Windows GPU counters)<br>
       &nbsp; -gpu=sel&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-      Linux: selects the GPU (nvidia, amd, intel, NVIDIA index)<br>
+      Selects the GPU (nvidia, amd, intel, index; Windows also qualcomm, gpuz)<br>
       &nbsp; -range=first,last&nbsp;&nbsp; Sets frame range<br>
       &nbsp; -audio&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
       Requests audio only (GetAudio)<br>
@@ -183,12 +183,50 @@
     <br>
     <b>"-gpu"<br>
     </b>Enables display of the GPU/VPU usage which of course is only
-    useful if a filter that uses the GPU is in the chain. AVSMeter uses
-    <b><a href="http://www.techpowerup.com/downloads/SysInfo/GPU-Z/">GPU-Z</a></b>
-    to access the graphics card sensors through a shared memory space.
-    GPU-Z has to be running (the window can be minimized to the system
-    tray) before running AVSMeter. AVSMeter measures the graphics card
-    selected in GPU-Z.<br>
+    useful if a filter that uses the GPU is in the chain.<br>
+    On Windows there are two sources:
+    <ul>
+      <li><b><a href="https://www.techpowerup.com/download/gpu-z/">GPU-Z</a></b>,
+        when it is running (the window can be minimized to the system
+        tray): AVSMeter reads its sensors through a shared memory space
+        and measures the graphics card selected in GPU-Z. GPU-Z also
+        gives the power draw. It is used by "-gpu" when it runs, and
+        required by "-gpu=gpuz".</li>
+      <li>Otherwise the GPU performance counters of Windows (the source
+        of Task Manager's GPU figures; Windows 10 version 1709 or later).
+        They work with any GPU driver, also on Windows on ARM64 (GPU-Z
+        has no ARM64 version), and need no extra program. GPU usage is
+        the busiest engine (3D, compute, copy, ...) and VPU usage the
+        busiest video engine (decode, encode, video processing), summed
+        over all processes. This is engine busy time, as in Task
+        Manager: it is usually higher than GPU-Z's or nvidia-smi's GPU
+        load, which measure how busy the shader units are. Memory is the
+        adapter's dedicated and shared (system) memory in use. There is
+        no power reading. The log names the source ("GPU sensors").</li>
+    </ul>
+    Example: the same hardware video decoding load (ffmpeg, NVDEC) on a
+    GeForce GTX 1660 Ti, measured with both sources and compared with
+    nvidia-smi:<br>
+    <table border="1" cellspacing="0" cellpadding="3">
+      <tr><th></th><th>AVSMeter, GPU-Z</th><th>nvidia-smi</th><th>AVSMeter, Windows counters</th></tr>
+      <tr><td>GPU usage</td><td>28%</td><td>28%</td><td>91%</td></tr>
+      <tr><td>VPU usage (decoder)</td><td>57%</td><td>50-58%</td><td>53%</td></tr>
+      <tr><td>Memory</td><td>1531 MiB</td><td>1353 MiB</td><td>1274 MiB dedicated</td></tr>
+      <tr><td>Power</td><td>39.0 W</td><td>37-43 W</td><td>n/a</td></tr>
+    </table>
+    The VPU figures agree. GPU usage differs because the Windows counters
+    measure how long the engine was busy, and NVDEC keeps the 3D engine
+    queue busy while the shader units are mostly idle. Compare GPU usage
+    figures only from the same source.<br>
+    The "-gpu" switches on Windows:<br>
+    <table border="1" cellspacing="0" cellpadding="3">
+      <tr><th>Switch</th><th>Source</th><th>Measured GPU</th></tr>
+      <tr><td>-gpu</td><td>GPU-Z if it is running, otherwise the Windows counters</td><td>GPU-Z: the card selected in GPU-Z; counters: GPU 0 (primary display adapter)</td></tr>
+      <tr><td>-gpu=gpuz</td><td>GPU-Z (error if it is not running)</td><td>the card selected in GPU-Z</td></tr>
+      <tr><td>-gpu=n</td><td>Windows counters, even if GPU-Z runs</td><td>GPU n</td></tr>
+      <tr><td>-gpu=nvidia, amd, intel, qualcomm</td><td>Windows counters, even if GPU-Z runs</td><td>the first GPU of that vendor</td></tr>
+    </table>
+    <br>
     On Linux, AVSMeter reads NVIDIA GPUs through the NVIDIA Management
     Library (libnvidia-ml.so.1, installed with the NVIDIA driver, also
     available in WSL2); GPU-Z is not needed there. AMD (amdgpu) and Intel
@@ -204,15 +242,23 @@
     </table>
     In WSL2 only NVIDIA GPUs can be measured.<br>
     <br>
-    <b>"-gpu=nvidia", "-gpu=amd", "-gpu=intel"<br>
-    </b>Linux: selects the GPU vendor. Without it AVSMeter uses NVIDIA,
-    then AMD, then Intel, and lists the other GPUs.<br>
+    <b>"-gpu=nvidia", "-gpu=amd", "-gpu=intel", "-gpu=qualcomm"<br>
+    </b>Selects the GPU vendor. Linux: without it AVSMeter uses NVIDIA,
+    then AMD, then Intel, and lists the other GPUs. Windows: uses the
+    Windows GPU counters of the first GPU of that vendor ("qualcomm":
+    Adreno on Windows on ARM64).<br>
     <br>
     <b>"-gpu=n"<br>
     </b>Linux: selects the NVIDIA GPU with index n (0, 1, ...; the order
-    of nvidia-smi). Without it the first GPU is used; if there are
-    several, AVSMeter lists them. The "Video card" line shows the index
-    and the PCI bus ID. On Windows the value is ignored with a warning.<br>
+    of nvidia-smi). Windows: selects GPU n for the Windows GPU counters,
+    in the order of Windows (0 is the primary display adapter). Without
+    it the first GPU is used; if there are several, AVSMeter lists them
+    with their index. The "Video card" line shows the index (Linux: also
+    the PCI bus ID).<br>
+    <br>
+    <b>"-gpu=gpuz"<br>
+    </b>Windows: GPU-Z must be running; without it "-gpu" falls back to
+    the Windows GPU counters.<br>
     <br>
     <b>"-range=first,last"<br>
     </b>Specify the range of frames to be processed. For example,

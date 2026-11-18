@@ -7,6 +7,17 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
 ## Unreleased
 
+### New
+
+- `-gpu` on Windows works without GPU-Z: when GPU-Z is not running, AVSMeter
+  reads the GPU performance counters of Windows (as Task Manager; Windows 10
+  1709+), for any GPU and also on Windows on ARM64. GPU usage is engine busy
+  time, so it is usually higher than GPU-Z's GPU load; there is no power
+  reading. `-gpu=nvidia|amd|intel|qualcomm|n` selects the GPU, `-gpu=gpuz`
+  requires GPU-Z. The log names the sensor source ("GPU sensors").
+- The memory line from GPU-Z's "Dynamic" reading is now labelled by source:
+  "(Dynamic)" for GPU-Z, "(Shared)" for the Windows counters.
+
 ### Fixes
 
 - AviSynth+ UTF-8 support (`Import`, `LoadPlugin`, `ListAutoloadDirs` with

@@ -945,8 +945,11 @@ static void AppendSystemInfo(std::string &sLogBuffer, platform::GpuSensors &gpui
   {
     sOutBuf = utils.StrFormat("\nVideo card:                 %s", gpuinfo.data.CardName.c_str());
     sLogBuffer += sOutBuf + "\n";
-    sOutBuf = utils.StrFormat("GPU version:                %s", gpuinfo.data.GPUName.c_str());
-    sLogBuffer += sOutBuf + "\n";
+    if (!gpuinfo.data.GPUName.empty())
+    {
+      sOutBuf = utils.StrFormat("GPU version:                %s", gpuinfo.data.GPUName.c_str());
+      sLogBuffer += sOutBuf + "\n";
+    }
     const std::string &sMem = gpuinfo.data.MemSize;
     bool bMiB = !sMem.empty() && (sMem[0] >= '0') && (sMem[0] <= '9');
     sOutBuf = utils.StrFormat("Video memory size:          %s%s", sMem.c_str(), bMiB ? " MiB" : "");
@@ -961,8 +964,13 @@ static void AppendSystemInfo(std::string &sLogBuffer, platform::GpuSensors &gpui
       sOutBuf = utils.StrFormat("CUDA version:               %s", gpuinfo.data.CudaVersion.c_str());
       sLogBuffer += sOutBuf + "\n";
     }
-    sOutBuf = utils.StrFormat("Graphics driver version:    %s\n", gpuinfo.data.DriverVersion.c_str());
-    sLogBuffer += sOutBuf;
+    sOutBuf = utils.StrFormat("Graphics driver version:    %s", gpuinfo.data.DriverVersion.c_str());
+    sLogBuffer += sOutBuf + "\n";
+    if (!gpuinfo.data.Source.empty())
+    {
+      sOutBuf = utils.StrFormat("GPU sensors:                %s", gpuinfo.data.Source.c_str());
+      sLogBuffer += sOutBuf + "\n";
+    }
   }
 }
 
@@ -1916,7 +1924,7 @@ static void RunBenchmark(const PClip &AVS_clip, IScriptEnvironment *AVS_env, pla
 
       if (gpuinfo.data.DynamicMem)
       {
-        sOutBuf = utils.StrFormat("GPU memory usage (Dynamic):         %u MiB", gpuinfo.sensors.MemoryUsedDynamic);
+        sOutBuf = utils.StrFormat("%-36s%u MiB", ("GPU memory usage (" + gpuinfo.data.SharedMemName + "):").c_str(), gpuinfo.sensors.MemoryUsedDynamic);
         PrintConsole(Settings.bConUseStdOut, COLOR_EMPHASIS, "\r%s\n", Pad(sOutBuf).c_str());
         ++rs.uiCursorOffset;
       }
@@ -2074,7 +2082,7 @@ static void ReportRuntime(const stRunStats &rs, const stBenchUnits &bu, platform
 
         if (gpuinfo.data.DynamicMem)
         {
-          sOutBuf = utils.StrFormat("GPU memory usage (Dynamic):         %u MiB", gpuinfo.sensors.MemoryUsedDynamic);
+          sOutBuf = utils.StrFormat("%-36s%u MiB", ("GPU memory usage (" + gpuinfo.data.SharedMemName + "):").c_str(), gpuinfo.sensors.MemoryUsedDynamic);
           ConsoleLine(COLOR_EMPHASIS, sOutBuf);
           sLogBuffer += sOutBuf + "\n";
         }
@@ -2787,7 +2795,9 @@ void PrintUsage()
   PrintConsole(true, COLOR_EMPHASIS, "  -log    [-l]        Creates log file\n");
   PrintConsole(true, COLOR_EMPHASIS, "  -csv                Creates csv file\n");
 #ifdef _WIN32
-  PrintConsole(true, COLOR_EMPHASIS, "  -gpu                Displays GPU/VPU usage (requires GPU-Z)\n");
+  PrintConsole(true, COLOR_EMPHASIS, "  -gpu[=sel]          Displays GPU/VPU usage (GPU-Z if it runs, otherwise\n");
+  PrintConsole(true, COLOR_EMPHASIS, "                      Windows counters; sel: gpuz, nvidia, amd, intel,\n");
+  PrintConsole(true, COLOR_EMPHASIS, "                      qualcomm, or n: GPU index)\n");
 #else
   PrintConsole(true, COLOR_EMPHASIS, "  -gpu[=sel]          Displays GPU/VPU usage (sel: nvidia, amd, intel,\n");
   PrintConsole(true, COLOR_EMPHASIS, "                      or n: NVIDIA GPU index)\n");

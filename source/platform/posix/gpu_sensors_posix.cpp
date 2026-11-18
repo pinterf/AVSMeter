@@ -700,6 +700,7 @@ void platform::GpuSensors::ReadData()
     data.GeneralMem = d.bAmd ? ReadUInt64(d.sDevice + "/mem_info_vram_used", value) : true;
     d.FindPowerFile();
     data.Power = !d.sPowerFile.empty();
+    data.Source = d.bAmd ? "amdgpu sysfs, hwmon and DRM client statistics" : "sysfs, hwmon and DRM client statistics";
     return;
   }
 
@@ -745,6 +746,7 @@ void platform::GpuSensors::ReadData()
 
   unsigned int uiPower = 0;
   data.Power = n.GetPowerUsage && (n.GetPowerUsage(n.device, &uiPower) == 0);
+  data.Source = "NVIDIA Management Library (NVML)";
 }
 
 
