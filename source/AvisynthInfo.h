@@ -43,7 +43,7 @@ public:
   std::vector<std::string> vPlugins;
   std::vector<std::string> vPluginErrors;
   std::map<std::string, std::string> mShadowedBy; // file not autoloaded -> earlier file with its base name
-  std::set<std::string>    sMsvcCppPlugins; // C++ plugins with the MSVC ABI, unusable where AviSynth+ has the MinGW one
+  std::set<std::string>    sForeignAbiCppPlugins; // C++ plugins with the other C++ ABI (MSVC/MinGW) than AviSynth+
   std::string              sDLLPath;
   std::string              sFileVersion;
   std::string              sProductVersion;

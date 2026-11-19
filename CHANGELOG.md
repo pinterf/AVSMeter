@@ -20,6 +20,10 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
 ### Fixes
 
+- An AviSynth+ core with the other C++ ABI (MSVC or MinGW) than AVSMeter is
+  refused with an error instead of crashing in "Query Avisynth info", on every
+  Windows architecture (the MinGW check was ARM64 only, the MSVC one missing).
+  `-avsinfo` flags such C++ plugins in both directions.
 - AviSynth+ UTF-8 support (`Import`, `LoadPlugin`, `ListAutoloadDirs` with
   `utf8=true`) is now detected from the function signatures, not from the
   version. Builds without a version resource (e.g. the official 3.7.6 ARM64

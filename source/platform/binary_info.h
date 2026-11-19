@@ -38,6 +38,10 @@ namespace platform
   // Built with MSVC (C++ ABI): MSVC linker or MSVC C/C++ runtime imports. Windows only.
   bool IsMsvcBuilt(const BinaryInfo &info);
 
+  // Built with MinGW (llvm-mingw or GCC, Itanium C++ ABI): not MSVC-built, but imports a C runtime
+  // (UCRT, msvcrt.dll) or a GNU/LLVM runtime. A static-CRT clang-cl build imports none. Windows only.
+  bool IsMinGWBuilt(const BinaryInfo &info);
+
   // A name without path is searched like the OS library loader does.
   // false: not found or not a valid binary, the reason is in the last system error.
   bool InspectBinary(const std::string &s_name, BinaryInfo &info);

@@ -70,14 +70,32 @@ bool IsSameCpuFamily(const std::string &s_machine)
   return false;
 }
 
-// Windows on ARM64: AviSynth+ is built with llvm-mingw, and so is AVSMeter (it uses the C++ interface, the
-// ABI must match). C++ plugins and the core built with MSVC have another C++ ABI; C-interface plugins work
-// whatever compiler built them.
-#if defined(_WIN32) && !defined(_MSC_VER) && defined(__aarch64__)
+// Windows has two C++ ABIs: MSVC (also clang-cl) and MinGW (llvm-mingw, GCC; Itanium-style vtables and
+// name mangling). AVSMeter uses the C++ interface, so the AviSynth+ core must have its ABI, and C++ plugins
+// must have the core's. Loading a mismatching core crashes inside it (access violation), so it is refused
+// before that. C-interface plugins work whatever compiler built them.
+// Windows on ARM64: AviSynth+ and AVSMeter are built with llvm-mingw.
+#if defined(_WIN32) && !defined(_MSC_VER)
 constexpr bool kMinGWCppAbi = true;
 #else
 constexpr bool kMinGWCppAbi = false;
 #endif
+
+#if defined(_WIN32) && defined(_MSC_VER)
+constexpr bool kMSVCCppAbi = true;
+#else
+constexpr bool kMSVCCppAbi = false;
+#endif
+
+// Built with the other C++ ABI than AVSMeter (Windows only)
+bool IsForeignCppAbi(const platform::BinaryInfo &bi)
+{
+  return (kMinGWCppAbi && platform::IsMsvcBuilt(bi)) || (kMSVCCppAbi && platform::IsMinGWBuilt(bi));
+}
+
+constexpr const char *kCppAbiName = kMinGWCppAbi ? "MinGW" : "MSVC";
+constexpr const char *kForeignCompiler = kMinGWCppAbi ? "MSVC" : "MinGW (llvm-mingw or GCC)";
+constexpr const char *kOwnCompilers = kMinGWCppAbi ? "llvm-mingw or GCC" : "MSVC or clang-cl";
 }
 
 
@@ -186,9 +204,9 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
     return false;
   }
 
-  if (kMinGWCppAbi && platform::IsMsvcBuilt(bi))
+  if (IsForeignCppAbi(bi))
   {
-    s_ErrorMsg = utils.StrFormat("Error: %s is built with MSVC. AVSMeter (%s, MinGW C++ ABI) needs an AviSynth+ built with llvm-mingw.", platform::kAvsLibFileName, kArchName);
+    s_ErrorMsg = utils.StrFormat("Error: %s is built with %s. AVSMeter (%s, %s C++ ABI) needs an AviSynth+ built with %s.\n%s", platform::kAvsLibFileName, kForeignCompiler, kArchName, kCppAbiName, kOwnCompilers, platform::NativeSystemPath(sDLLPath).c_str());
     return false;
   }
 
@@ -892,8 +910,8 @@ bool CAvisynthInfo::GetPluginType(std::string s_dll, std::string &s_Msg, bool &b
   else if (bCppInit)
     s_Msg = "AVSCPP20";
 
-  if (kMinGWCppAbi && (bCppInit3 || bCppInit2) && (s_machine == kArchName) && platform::IsMsvcBuilt(bi))
-    sMsvcCppPlugins.insert(s_dll);
+  if ((bCppInit3 || bCppInit2) && (s_machine == kArchName) && IsForeignCppAbi(bi))
+    sForeignAbiCppPlugins.insert(s_dll);
 
   return true;
 }
@@ -997,10 +1015,11 @@ void CAvisynthInfo::TestLoadPlugins()
     }
 
     // Not test-loaded: a C++ ABI mismatch may crash instead of failing cleanly
-    if (sMsvcCppPlugins.count(sPlugin) != 0)
+    if (sForeignAbiCppPlugins.count(sPlugin) != 0)
     {
-      vPluginErrors.push_back(utils.StrFormat("\"%s\" is a C++ plugin built with MSVC, it cannot work with this AviSynth+ (MinGW C++ ABI)."
-        "\n\nNote: On Windows on ARM64, C++ plugins must be built with llvm-mingw, like AviSynth+. C-Interface plugins work with any compiler.", sPlugin.c_str()));
+      vPluginErrors.push_back(utils.StrFormat("\"%s\" is a C++ plugin built with %s, it cannot work with this AviSynth+ (%s C++ ABI)."
+        "\n\nNote: C++ plugins must be built with the same C++ ABI as AviSynth+ (%s). C-Interface plugins work with any compiler.",
+        sPlugin.c_str(), kForeignCompiler, kCppAbiName, kOwnCompilers));
       continue;
     }
 

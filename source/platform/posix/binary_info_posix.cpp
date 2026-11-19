@@ -391,6 +391,12 @@ bool platform::IsMsvcBuilt(const BinaryInfo &)
 }
 
 
+bool platform::IsMinGWBuilt(const BinaryInfo &)
+{
+  return false;
+}
+
+
 bool platform::IsVCRuntimeInstalled(const std::string &s_year, bool b_64bit)
 {
   (void)s_year;

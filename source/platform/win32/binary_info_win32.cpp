@@ -333,6 +333,24 @@ bool platform::IsMsvcBuilt(const BinaryInfo &info)
 }
 
 
+bool platform::IsMinGWBuilt(const BinaryInfo &info)
+{
+  if (IsMsvcBuilt(info))
+    return false;
+
+  // MinGW always links the C runtime dynamically (UCRT or msvcrt.dll); libc++/libstdc++ may be static.
+  for (const std::string &sImport : info.imports)
+  {
+    std::string s = AsciiLower(sImport);
+    if ((s.rfind("api-ms-win-crt-", 0) == 0) || (s == "ucrtbase.dll") || (s == "msvcrt.dll") ||
+        (s.rfind("libc++", 0) == 0) || (s.rfind("libstdc++", 0) == 0) || (s.rfind("libgcc", 0) == 0) ||
+        (s.rfind("libunwind", 0) == 0) || (s.rfind("libwinpthread", 0) == 0))
+      return true;
+  }
+  return false;
+}
+
+
 bool platform::IsVCRuntimeInstalled(const std::string &s_year, bool b_64bit)
 {
   const wchar_t wszProducts[] = L"Software\\Classes\\Installer\\Products";
