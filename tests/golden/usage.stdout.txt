@@ -8,7 +8,9 @@ Switches:
   -info   [-i]        Displays clip info
   -log    [-l]        Creates log file
   -csv                Creates csv file
-  -gpu                Displays GPU/VPU usage (requires GPU-Z)
+  -gpu[=sel]          Displays GPU/VPU usage (GPU-Z if it runs, otherwise
+                      Windows counters; sel: gpuz, nvidia, amd, intel,
+                      qualcomm, or n: GPU index)
   -range=first,last   Sets frame range
   -audio              Requests audio only (GetAudio)
   -av                 Requests video and the audio of each frame
@@ -23,3 +25,5 @@ Switches:
   For more info on the command line switches and INI file
   settings read the documentation (AVSMeter.html) included
   in the distribution package.
+
+  Source, issues, updates: https://github.com/pinterf/AVSMeter
