@@ -5,15 +5,17 @@ Source, issues, updates: https://github.com/pinterf/AVSMeter
 Versions now have two parts (4.0, 4.1, ...). Releases up to 3.0.9.0 by
 Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
-## Unreleased
+## v4.1 (20261203)
 
 ### New
 
-- macOS build, untested on a real Mac so far: a universal `avsmeter` (Apple silicon,
-  macOS 11+; Intel, macOS 10.15+) for AviSynth+ 3.7.7 and later. It is cross-compiled
-  on Windows with llvm-mingw's clang and Apple's SDK (presets `macos-arm64`,
-  `macos-x86_64`; `build_release.bat` writes a `-macOS.tar.gz`), or built on a Mac
-  (preset `macos`).
+- macOS build: a universal `avsmeter` (Apple silicon, macOS 11+; Intel, macOS
+  10.15+) for AviSynth+ 3.7.3 and later. It is cross-compiled on Windows with
+  llvm-mingw's clang and Apple's SDK (presets `macos-arm64`, `macos-x86_64`;
+  `build_release.bat` writes a `-macOS.tar.gz`), or built on a Mac (preset
+  `macos`). Tested on GitHub's macOS 15 runners (Apple silicon, Intel, Rosetta 2)
+  with the official AviSynth+ 3.7.3, 3.7.5 and 3.7.6 packages
+  (`tests/macos`). The binary is not signed: see the README for the quarantine.
   - `-avsinfo` reads Mach-O libraries, also universal ones, and reports C++ plugins
     built with GCC's libstdc++ as errors.
   - On Apple silicon the CPU brand, the core counts per performance level and the
@@ -37,6 +39,12 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 - An unexpected exception is reported with its C++ type, not with an unrelated
   system error text.
 - The log no longer copies a script's UTF-8 BOM into its [Script] section.
+- `-avsinfo` lists an autoload folder only once. AviSynth+ (up to its 8b0088bb)
+  repeats one when an `LD_LIBRARY_PATH` entry is the install's own `lib` folder.
+- The library lines of the log keep a space after a long label
+  ("libavisynth.dylib time stamp:").
+- Linux on ARM was tested on real hardware (Raspberry Pi 5, Cortex-A76) for the
+  first time; until now only under QEMU.
 - Linux: AviSynth+ 3.7.7, whose core exports only the C API and
   `CreateScriptEnvironment` (`AVS_linkage` is hidden), was refused as "too
   old". The AviSynth 2.5/2.6 check by the `AVS_linkage` export is now

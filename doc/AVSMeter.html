@@ -33,8 +33,9 @@
     <hr width="100%" size="2">AVSMeter is a CLI (command line interface)
     tool which measures the speed/efficiency of Avisynth scripts and
     checks if Avisynth and its plugin sub-system are set up and working
-    correctly. It runs on Windows (x86, x64, ARM64) and Linux (x86_64,
-    aarch64, with AviSynth+).<br>
+    correctly. It runs on Windows (x86, x64, ARM64), Linux (x86_64,
+    aarch64) and macOS (Apple silicon, Intel); on Linux and macOS with
+    AviSynth+.<br>
     <br>
     <b> Features:</b><br>
     <ul>
@@ -53,6 +54,21 @@
     </ul>
     <b>Source, issues, updates:</b> <a href="https://github.com/pinterf/AVSMeter">https://github.com/pinterf/AVSMeter</a><br>
     <br>
+    <b> New in v4.1 (20261203)</b> (full list in <a href="../CHANGELOG.md">CHANGELOG.md</a>):<br>
+    <ul>
+      <li>macOS: a universal "avsmeter" for Apple silicon (macOS 11+) and
+        Intel Macs (macOS 10.15+), for AviSynth+ 3.7.3 and later. See
+        <a href="#macos">macOS</a> below.</li>
+      <li>"-gpu" on Windows works without GPU-Z: the GPU performance
+        counters of Windows, for any GPU, also on Windows on ARM64
+        ("-gpu=nvidia|amd|intel|qualcomm|n", "-gpu=gpuz").</li>
+      <li>Linux on ARM tested on real hardware (Raspberry Pi 5); the
+        physical core count now comes from the kernel.</li>
+      <li>Works with the coming AviSynth+ 3.7.7 on Linux; an AviSynth+ or
+        C++ plugin of the other C++ ABI (MSVC / MinGW) is reported instead
+        of crashing; UTF-8 paths are detected from the function
+        signatures.</li>
+    </ul>
     <b> New in v4.0 (20261116)</b> (after Groucho2004's 3.0.9.0, 2021; continued by Ferenc
     Pint&eacute;r, pinterf; full list in <a href="../CHANGELOG.md">CHANGELOG.md</a>):<br>
     <ul>
@@ -128,7 +144,7 @@
 
 
 
-      Sets process priority to high (Linux: nice -10, needs root or CAP_SYS_NICE)<br>
+      Sets process priority to high (Linux, macOS: nice -10, needs root; Linux also CAP_SYS_NICE)<br>
       &nbsp;
       -o&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 
@@ -158,7 +174,7 @@
     log file. The log file contains additional info about OS/hardware, a
     list of DLL dependencies for avisynth.dll and all auto-load plugins
     (Linux: shared library dependencies of libavisynth.so and the
-    plugins) and optionally ("-lf") a list of internal/external Avisynth
+    plugins; macOS: of libavisynth.dylib and the plugins) and optionally ("-lf") a list of internal/external Avisynth
     functions.<br>
     <br>
     <b><b><b><b>"-lf"</b><br>
@@ -226,6 +242,8 @@
       <tr><td>-gpu=n</td><td>Windows counters, even if GPU-Z runs</td><td>GPU n</td></tr>
       <tr><td>-gpu=nvidia, amd, intel, qualcomm</td><td>Windows counters, even if GPU-Z runs</td><td>the first GPU of that vendor</td></tr>
     </table>
+    <br>
+    On macOS, "-gpu" is not supported.<br>
     <br>
     On Linux, AVSMeter reads NVIDIA GPUs through the NVIDIA Management
     Library (libnvidia-ml.so.1, installed with the NVIDIA driver, also
@@ -315,8 +333,8 @@
       </u></b><b><u><big>INI file settings</big></u></b><br>
     AVSMeter checks if a settings file ("AVSMeter.ini" /
     "AVSMeter64.ini") exists in the directory of the executable.
-    If not, it will be created with the default settings. Linux:
-    "avsmeter.ini" next to the executable if present (portable),
+    If not, it will be created with the default settings. Linux and
+    macOS: "avsmeter.ini" next to the executable if present (portable),
     otherwise in $XDG_CONFIG_HOME/avsmeter/ (default ~/.config/avsmeter/).<br>
     <b><font color="#3333ff" size="-1"><b><i>Note:</i></b> If
         applicable, command line switches override INI settings.</font></b><br>
@@ -342,7 +360,10 @@
       color="#ff0000">default is an empty string </font>which means
     that AVSMeter will attempt to load avisynth.dll through the standard
     Windows search hierarchy. Linux: the path of libavisynth.so; by
-    default it is loaded through the dynamic linker's search path.<br>
+    default it is loaded through the dynamic linker's search path. macOS:
+    the path of libavisynth.dylib; by default it is searched in
+    DYLD_LIBRARY_PATH, then DYLD_FALLBACK_LIBRARY_PATH or ~/lib,
+    /usr/local/lib, /usr/lib, then /opt/homebrew/lib.<br>
     <b><b><br>
         "LogDirectory"</b><br>
     </b> The user can specify a directory in which all log files are
@@ -363,7 +384,8 @@
           color="#ff0000">0</font> or 1):</b><br>
     </b>If set to "1", warnings about missing FFTW DLLs
     ("libfftw3f-3.dll" / "fftw3.dll"; Linux: "libfftw3f.so.3" /
-    "libfftw3f_threads.so.3") will be <span>suppressed.</span><span></span><br>
+    "libfftw3f_threads.so.3"; macOS: "libfftw3f.3.dylib" /
+    "libfftw3f_threads.3.dylib") will be <span>suppressed.</span><span></span><br>
     <b> <br>
       "AllowOnlyOneInstance" (0 or <font color="#ff0000">1</font>):</b><br>
     If set to "1", only one instance of AVSMeter can be started.<br>
@@ -395,7 +417,7 @@
       Module:&nbsp;&nbsp; D:\plugins\SomeFilter.dll<br>
       Address:&nbsp; 0x00007FFAADB67E67</font><br>
     <br>
-    <b>Linux:</b> A crash cannot be recovered from. The report is printed
+    <b>Linux and macOS:</b> A crash cannot be recovered from. The report is printed
     to the console (stderr), then the process ends with the usual signal
     exit status (128 + signal number, e.g. 136 for SIGFPE, 139 for
     SIGSEGV); no log file is written.<br>
@@ -409,6 +431,9 @@
     use (0x0: null pointer). If the plugin was built with debug
     information ("-g"), the file offset gives the source line:<br>
     <font face="Courier New">addr2line -f -C -e libsomefilter.so 0x2f62</font><br>
+    On macOS the report gives the "image offset" (from the library's load
+    address) instead; with debug information:<br>
+    <font face="Courier New">atos -o libsomefilter.dylib -l 0x0 0x2f62</font><br>
     <br>
     <b>Typical plugin bugs and what they look like:</b><br>
     <table border="1" cellpadding="3" cellspacing="0">
@@ -480,8 +505,32 @@
     happened, followed by "(rethrown by ...KERNELBASE.dll)". If memory
     was corrupted, several threads may fault, and the reported module
     can vary between runs; run the script without "Prefetch" to confirm
-    the culprit. On Linux the report names the faulting module and
+    the culprit. On Linux and macOS the report names the faulting module and
     thread.<br>
+    <br>
+    <br>
+    <a name="macos"></a><b><u><big>macOS</big></u></b><br>
+    The macOS archive holds one universal "avsmeter" for Apple silicon
+    (macOS 11+) and Intel Macs (macOS 10.15+). It needs AviSynth+ 3.7.3
+    or later, e.g. the official package, which installs into /usr/local.
+    It was tested on GitHub's macOS 15 runners with the official 3.7.3,
+    3.7.5 and 3.7.6 packages.<br>
+    <ul>
+      <li>The binary is not signed. macOS refuses to run a downloaded copy
+        ("cannot be verified"): run<br>
+        <font face="Courier New">xattr -d com.apple.quarantine avsmeter</font><br>
+        once, or allow it in System Settings &gt; Privacy &amp; Security
+        ("Open Anyway") after the first attempt.</li>
+      <li>"-avsinfo" reads the plugins' Mach-O headers, also of universal
+        files. C++ plugins built with GCC's libstdc++ (e.g. Homebrew GCC)
+        are reported as errors without being loaded: AviSynth+ for macOS
+        uses the system's libc++. C-Interface plugins work whichever
+        compiler built them.</li>
+      <li>Apple silicon: the CPU brand, the core counts per performance
+        level and the instruction sets come from the system (sysctl).</li>
+      <li>Memory usage is the resident size, CPU usage comes from the Mach
+        task and host statistics. "-gpu" is not supported.</li>
+    </ul>
     <br>
     <br>
   </body>

@@ -56,12 +56,13 @@ with the `v141_xp` linker (IL mismatch), and the maintainer, Ferenc Pintér (pin
 want to build libcpuid from source.
 
 Since then, AVSMeter builds with CMake as well and runs natively on Linux
-x86_64 and aarch64 against AviSynth+ (`libavisynth.so`); see
-[Building with CMake](#building-with-cmake-windows-linux-macos) and
-[Linux notes](#linux-notes). Audio can be benchmarked with `-audio` / `-av`; see
+x86_64 and aarch64 against AviSynth+ (`libavisynth.so`), and on macOS (Apple
+silicon and Intel, `libavisynth.dylib`); see
+[Building with CMake](#building-with-cmake-windows-linux-macos),
+[Linux notes](#linux-notes) and [macOS](#macos). Audio can be benchmarked with `-audio` / `-av`; see
 [Audio benchmarking](#audio-benchmarking). GPU sensors work on Linux too; see
-[GPU sensors on Linux](#gpu-sensors-on-linux). The current release is **v4.0
-(20261116)** (two-part version numbers from now on); see
+[GPU sensors on Linux](#gpu-sensors-on-linux). The current release is **v4.1
+(20261203)** (two-part version numbers since v4.0); see
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Links and documentation
@@ -83,8 +84,9 @@ file alone is not the complete historical record.
 
 Historical Windows builds were distributed through Groucho2004's MediaFire
 folder linked above. From v4.0, Windows binaries (x86, x64, ARM64) are published
-on the [GitHub Releases](https://github.com/pinterf/AVSMeter/releases) page; the
-archives contain no source. Linux users build from source, see below.
+on the [GitHub Releases](https://github.com/pinterf/AVSMeter/releases) page, from
+v4.1 also a macOS archive (`-macOS.tar.gz`, universal); the archives contain no
+source. Linux users build from source, see below.
 
 ```text
 AVSMeter.exe script.avs -log
@@ -144,7 +146,8 @@ factor are shown. Details: [manual](doc/AVSMeter.html).
 ### Operating systems
 
 The original releases were **Windows-only, x86 and x64**. This continuation
-also supports Linux x86_64 and aarch64 (see [Linux notes](#linux-notes)); the
+also supports Linux x86_64 and aarch64 (see [Linux notes](#linux-notes)) and macOS
+(see [macOS](#macos)); the
 rest of this section describes the original executables.
 
 Static inspection of the original 3.0.9.0 executables found these PE targets:
@@ -482,7 +485,9 @@ works there.
 ### macOS
 
 A universal `avsmeter` (Apple silicon arm64, macOS 11+; Intel x86_64, macOS 10.15+), for
-AviSynth+ 3.7.7 or later. It is built and linked, but **untested on a real Mac** so far.
+AviSynth+ 3.7.3 or later. It was tested on GitHub's macOS 15 runners (Apple silicon, Intel,
+Rosetta 2) with the official AviSynth+ 3.7.3, 3.7.5 and 3.7.6 packages; see
+[tests/macos](tests/macos/README.md). Example outputs are in [doc/examples](doc/examples).
 
 - **Building on Windows (cross):** the same toolchain as the AviSynth+ macOS build:
   llvm-mingw's clang, Apple's `MacOSX.sdk` (from "Command Line Tools for Xcode"; Apple's

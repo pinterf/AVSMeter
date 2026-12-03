@@ -1,5 +1,5 @@
 /*
-  This file is part of AVSMeter, (c) Groucho2004.
+  This file is part of AVSMeter, (c) Groucho2004, 2026 pinterf.
 
   AVSMeter is free software. You can redistribute it and/or
   modify it under the terms of the GNU General Public License
@@ -20,8 +20,8 @@
 #define _VERSION_H
 
 #define PRODUCTNAME_STR "AVSMeter\0"
-#define VERSION_NUM      4,0,0,0
-#define VERSION_STR     "4.0"
+#define VERSION_NUM      4,1,0,0
+#define VERSION_STR     "4.1"
 #define COPYRIGHT_STR   "(c) 2012-2021 Groucho2004, 2026 pinterf\0"
 // Version resource only: ASCII source with an escaped é, as llvm-rc rejects UTF-8 .rc files
 #define RC_COPYRIGHT_STR L"(c) 2012-2021 Groucho2004, 2026 Ferenc Pint\x00E9r (pinterf)"
