@@ -43,7 +43,17 @@ jobs:
 
       - name: Install AviSynth+
         run: |
-          sudo installer -pkg AviSynthPlus_*.pkg -target /
+          # one universal package, or one per architecture (3.7.3: _arm64 / _x64): the one for this runner
+          shopt -s nullglob   # no ls: a pattern without a match must not fail the step (-e -o pipefail)
+          pkgs=(AviSynthPlus_*.pkg)
+          pkg=${pkgs[0]}
+          if [ ${#pkgs[@]} -gt 1 ]; then
+            if [ "$(uname -m)" = arm64 ]; then own=(AviSynthPlus_*arm64*.pkg)
+            else own=(AviSynthPlus_*x64*.pkg AviSynthPlus_*x86_64*.pkg); fi
+            pkg=${own[0]}
+          fi
+          echo "package: $pkg"
+          sudo installer -pkg "$pkg" -target /
           ls -la /usr/local/lib/libavisynth* /usr/local/lib/avisynth
 
       - name: Test plugin that crashes (C API)

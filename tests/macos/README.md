@@ -18,7 +18,9 @@ GitHub runs the workflow that is on the pushed branch, so `main` is not touched.
        sh tests/macos/make_test_branch.sh build/release/AVSMeter-<ver>-<date>-macOS.tar.gz \
           <AviSynth+ build folder>/AviSynthPlus_<ver>_macOS_10.15+_universal.pkg
 
-   Use an AviSynth+ package from a `build_release.bat` of AviSynth+ (its `current-dev-release` folder).
+   Use an AviSynth+ package from a `build_release.bat` of AviSynth+ (its `current-dev-release` folder), or an
+   official one. Packages per architecture (3.7.3: `_arm64.pkg` and `_x64.pkg`) are given both; each runner
+   installs its own. `AVSMETER_MACOS_TEST_DIR` sets another folder for the test repository.
    The script creates a separate repository in `%TEMP%\avsmeter-macos-test` with one commit:
    `.github/workflows/avsmeter-macos-test.yml`, the two packages, `tests/scripts/*.avs` as `scripts/` and
    the source as it is now in `src/` (also uncommitted changes).
