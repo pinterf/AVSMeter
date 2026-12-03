@@ -1,4 +1,5 @@
-# AVSMeter CMake build: Windows (MSVC; llvm-mingw for ARM64) and Linux (GCC, Clang).
+# AVSMeter CMake build: Windows (MSVC; llvm-mingw for ARM64), Linux (GCC, Clang) and macOS
+# (clang with libc++: natively, or cross-compiled on Windows with llvm-mingw's clang and Apple's SDK).
 # The hand-maintained Visual Studio 2026 project is msvc/AVSMeter.slnx; a CMake generated
 # solution lives in the (gitignored) build folder only.
 #
@@ -8,6 +9,9 @@
 #   cmake -B build\vs32 -S . -G "Visual Studio 18 2026" -A Win32
 #   cmake -B build/a64 -S . -G Ninja --toolchain cmake/toolchains/aarch64-linux-gnu-gcc.cmake  (cross)
 #   cmake --preset windows-arm64-mingw  (Windows on ARM64 with llvm-mingw; MSVC ARM64 is refused)
+#   cmake --preset macos-arm64 / macos-x86_64  (macOS cross on Windows, see cmake/toolchains/clang-macos.cmake;
+#                                               scripts/macos_universal.py joins them)
+#   cmake --preset macos                (on a Mac: universal arm64 + x86_64 with Apple's clang)
 #
 # libcpuid: MSVC links the prebuilt static libraries in source/cpuid. Elsewhere the libcpuid 0.8.2
 # release archive is downloaded at configure time and built as a static library;
@@ -124,7 +128,7 @@ else()
     "${SRC}/platform/posix/avs_registry_posix.cpp"
     "${SRC}/platform/posix/crash_guard_posix.cpp"
     "${SRC}/platform/posix/gpu_sensors_posix.cpp"
-    "${SRC}/platform/posix/binary_info_posix.cpp"
+    "${SRC}/platform/posix/find_library_posix.h"
     "${SRC}/platform/posix/file_info_posix.cpp"
     "${SRC}/platform/posix/process_posix.cpp"
     "${SRC}/platform/posix/text_posix.cpp"
@@ -132,6 +136,12 @@ else()
     "${SRC}/platform/posix/process_stats_posix.cpp"
     "${SRC}/platform/posix/single_instance_posix.cpp"
   )
+  # library inspection: Mach-O on macOS, ELF elsewhere
+  if(APPLE)
+    list(APPEND AVSMeter_Sources "${SRC}/platform/posix/binary_info_macos.cpp")
+  else()
+    list(APPEND AVSMeter_Sources "${SRC}/platform/posix/binary_info_posix.cpp")
+  endif()
 endif()
 
 add_executable(AVSMeter ${AVSMeter_Sources} ${AVSMeter_Headers})

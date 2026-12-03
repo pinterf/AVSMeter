@@ -26,10 +26,21 @@
 #include <cstring>
 
 #include <fcntl.h>
-#include <ucontext.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+// ucontext_t and mcontext come with <signal.h>; <ucontext.h> wants _XOPEN_SOURCE there
+#include <mach-o/dyld.h>
+#include <mach-o/loader.h>
+#include <pthread.h>
+#else
+#include <ucontext.h>
+#endif
 #if defined(__linux__)
 #include <sys/syscall.h>
+#endif
+
+#if !defined(SI_KERNEL)
+#define SI_KERNEL 0x80 // Linux: sent by the kernel (x86 general protection fault); not on macOS
 #endif
 
 
@@ -153,7 +164,13 @@ namespace
     const ucontext_t *pUc = (const ucontext_t *)p_context;
     if (!pUc)
       return 0;
-#if defined(__x86_64__)
+#if defined(__APPLE__) && defined(__x86_64__)
+    return (uintptr_t)pUc->uc_mcontext->__ss.__rip;
+#elif defined(__APPLE__) && defined(__aarch64__)
+    return (uintptr_t)__darwin_arm_thread_state64_get_pc(pUc->uc_mcontext->__ss);
+#elif defined(__APPLE__)
+    return 0;
+#elif defined(__x86_64__)
     return (uintptr_t)pUc->uc_mcontext.gregs[REG_RIP];
 #elif defined(__i386__)
     return (uintptr_t)pUc->uc_mcontext.gregs[REG_EIP];
@@ -165,6 +182,7 @@ namespace
   }
 
 
+#if !defined(__APPLE__)
   uintptr_t ParseHex(const char *&p)
   {
     uintptr_t u = 0;
@@ -177,8 +195,54 @@ namespace
     }
     return u;
   }
+#endif
 
 
+#if defined(__APPLE__)
+  // The loaded image whose segment contains u_address, from dyld's image list (no /proc on macOS), and
+  // the address relative to the image's Mach-O header (for atos -l 0x0, or "image base + offset").
+  // dyld's getters only read its image list, they do not allocate.
+  bool FindModule(uintptr_t u_address, char *psz_module, size_t ui_size, uintptr_t &u_file_offset)
+  {
+    uint32_t nImages = _dyld_image_count();
+    for (uint32_t i = 0; i < nImages; i++)
+    {
+      const struct mach_header *pHeader = _dyld_get_image_header(i);
+      if (!pHeader || pHeader->magic != MH_MAGIC_64)
+        continue;
+      intptr_t iSlide = _dyld_get_image_vmaddr_slide(i);
+
+      const uint8_t *pCmd = (const uint8_t *)pHeader + sizeof(struct mach_header_64);
+      bool bHit = false;
+      for (uint32_t c = 0; c < pHeader->ncmds && !bHit; c++)
+      {
+        const struct load_command *pLc = (const struct load_command *)pCmd;
+        if (pLc->cmd == LC_SEGMENT_64)
+        {
+          const struct segment_command_64 *pSeg = (const struct segment_command_64 *)pCmd;
+          uintptr_t uStart = (uintptr_t)pSeg->vmaddr + (uintptr_t)iSlide;
+          if (pSeg->initprot != 0 && u_address >= uStart && u_address < uStart + pSeg->vmsize) // not __PAGEZERO
+            bHit = true;
+        }
+        pCmd += pLc->cmdsize;
+      }
+      if (!bHit)
+        continue;
+
+      const char *pszName = _dyld_get_image_name(i);
+      if (!pszName)
+        pszName = "";
+      size_t uiLen = strlen(pszName);
+      if (uiLen >= ui_size)
+        uiLen = ui_size - 1;
+      memcpy(psz_module, pszName, uiLen);
+      psz_module[uiLen] = '\0';
+      u_file_offset = u_address - (uintptr_t)pHeader;
+      return psz_module[0] != '\0';
+    }
+    return false;
+  }
+#else
   // Path of the mapping in /proc/self/maps that contains u_address ("start-end perms offset dev inode path"),
   // and the address as a file offset in it (for addr2line).
   bool FindModule(uintptr_t u_address, char *psz_module, size_t ui_size, uintptr_t &u_file_offset)
@@ -232,6 +296,7 @@ namespace
     close(iFd);
     return bFound && psz_module[0] != '\0';
   }
+#endif
 
 
   void CrashHandler(int i_signal, siginfo_t *p_info, void *p_context)
@@ -259,7 +324,11 @@ namespace
       w.Hex(uPC);
       if (bModule && szModule[0] == '/')
       {
+#if defined(__APPLE__)
+        w.Str(" (image offset ");
+#else
         w.Str(" (file offset ");
+#endif
         w.Hex(uFileOffset);
         w.Str(")");
       }
@@ -272,6 +341,11 @@ namespace
 #if defined(__linux__)
     w.Str("\nThread:   ");
     w.Dec((unsigned)syscall(SYS_gettid));
+#elif defined(__APPLE__)
+    uint64_t uTid = 0;
+    pthread_threadid_np(nullptr, &uTid);
+    w.Str("\nThread:   ");
+    w.Dec((unsigned)uTid);
 #endif
     w.Str("\n");
     w.Flush();

@@ -24,6 +24,9 @@
 
 #include <sys/stat.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h> // _NSGetExecutablePath
+#endif
 
 
 int64_t platform::FileSize(const std::string &s_path)
@@ -61,8 +64,8 @@ bool platform::FileModifiedUtc(const std::string &s_path, std::tm &tm_utc)
 }
 
 
-// Shared objects have no version resource; use the version suffix of the real file name
-// (symlinks followed): "libavisynth.so.3.7.6" -> "3.7.6".
+// Shared objects have no version resource; use the version in the real file name (symlinks followed):
+// Linux "libavisynth.so.3.7.6" -> "3.7.6", macOS "libavisynth.3.7.7.dylib" -> "3.7.7".
 std::string platform::FileVersion(const std::string &s_path)
 {
   char szReal[PATH_MAX];
@@ -72,11 +75,26 @@ std::string platform::FileVersion(const std::string &s_path)
   std::string sName = szReal;
   sName = sName.substr(sName.rfind('/') + 1);
 
+  std::string sVersion;
+#if defined(__APPLE__)
+  const std::string sExt = ".dylib";
+  if (sName.size() <= sExt.size() || sName.compare(sName.size() - sExt.size(), sExt.size(), sExt) != 0)
+    return "n/a";
+  sName.erase(sName.size() - sExt.size());
+  size_t pos = sName.find('.');
+  if (pos == std::string::npos)
+    return "n/a";
+  sVersion = sName.substr(pos + 1);
+  // the interface version link ("libavisynth.14.dylib") alone is no file version
+  if (sVersion.find('.') == std::string::npos)
+    return "n/a";
+#else
   size_t pos = sName.find(".so.");
   if (pos == std::string::npos)
     return "n/a";
 
-  std::string sVersion = sName.substr(pos + 4);
+  sVersion = sName.substr(pos + 4);
+#endif
   if ((sVersion == "") || (sVersion.find_first_not_of("0123456789.") != std::string::npos))
     return "n/a";
 
@@ -98,12 +116,22 @@ std::string platform::NativeSystemPath(const std::string &s_path)
 
 std::string platform::ExecutablePath()
 {
+#if defined(__APPLE__)
+  char szBuf[PATH_MAX + 1];
+  uint32_t uiSize = sizeof(szBuf);
+  if (_NSGetExecutablePath(szBuf, &uiSize) != 0)
+    return std::string();
+
+  char szReal[PATH_MAX];
+  return realpath(szBuf, szReal) ? std::string(szReal) : std::string(szBuf);
+#else
   char szBuf[PATH_MAX + 1];
   ssize_t iLen = readlink("/proc/self/exe", szBuf, PATH_MAX);
   if (iLen <= 0)
     return std::string();
 
   return std::string(szBuf, (size_t)iLen);
+#endif
 }
 
 

@@ -18,12 +18,24 @@
 
 #include "platform/dynlib.h"
 #include "platform/posix/last_error_posix.h"
+#if defined(__APPLE__)
+#include "platform/posix/find_library_posix.h"
+#endif
+
+#include <string>
 
 #include <dlfcn.h>
 
 
 platform::LibHandle platform::LoadLib(const char *psz_name)
 {
+#if defined(__APPLE__)
+  // A leaf name by the path InspectBinary reports: the default search of dyld differs between macOS
+  // versions and leaves out Homebrew's folder (find_library_posix.h)
+  std::string sPath = posix::FindLibrary(psz_name);
+  if (!sPath.empty())
+    psz_name = sPath.c_str();
+#endif
   void *hLib = dlopen(psz_name, RTLD_NOW | RTLD_LOCAL);
   const char *pszError = hLib ? nullptr : dlerror();
   posix::SetLastDlError(pszError ? pszError : "");

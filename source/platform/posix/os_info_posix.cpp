@@ -23,10 +23,50 @@
 #include <map>
 
 #include <sys/utsname.h>
+#if defined(__APPLE__)
+#include <sys/sysctl.h>
+#endif
 
 
 namespace
 {
+#if defined(__APPLE__)
+  std::string SysctlString(const char *psz_name)
+  {
+    size_t uiLen = 0;
+    if (sysctlbyname(psz_name, nullptr, &uiLen, nullptr, 0) != 0 || uiLen == 0)
+      return "";
+    std::string s(uiLen, '\0');
+    if (sysctlbyname(psz_name, &s[0], &uiLen, nullptr, 0) != 0)
+      return "";
+    s.resize(strnlen(s.c_str(), uiLen));
+    return s;
+  }
+
+
+  int SysctlInt(const char *psz_name, int i_default = 0)
+  {
+    int iValue = 0;
+    size_t uiLen = sizeof(iValue);
+    return (sysctlbyname(psz_name, &iValue, &uiLen, nullptr, 0) == 0) ? iValue : i_default;
+  }
+
+
+  // "macOS 15.2 (24C101)": product version and build; under Rosetta 2 a note, the CPU is not the one in uname
+  std::string DistributionName()
+  {
+    std::string sVersion = SysctlString("kern.osproductversion");
+    std::string sBuild = SysctlString("kern.osversion");
+    std::string sName = "macOS";
+    if (!sVersion.empty())
+      sName += " " + sVersion;
+    if (!sBuild.empty())
+      sName += " (" + sBuild + ")";
+    if (SysctlInt("sysctl.proc_translated") == 1)
+      sName += ", Rosetta 2";
+    return sName;
+  }
+#else
   // os-release(5): KEY=value lines, value optionally quoted with shell-style escapes
   std::string DistributionName()
   {
@@ -67,6 +107,7 @@ namespace
     std::string sName = values["NAME"].empty() ? "Linux" : values["NAME"];
     return values["VERSION"].empty() ? sName : sName + " " + values["VERSION"];
   }
+#endif
 }
 
 
@@ -97,7 +138,61 @@ bool platform::Is64BitOS()
 }
 
 
+#if defined(__APPLE__)
+// Apple silicon: libcpuid cannot read the ID registers from user mode on macOS; the kernel tells
+// the brand, the core counts per performance level and the features (hw.optional.arm.FEAT_*, the
+// same source as AviSynth+'s CPU detection). Intel Macs are identified by libcpuid (cpuid).
+bool platform::GetOsCpuInfo(OsCpuInfo &info)
+{
+  info = OsCpuInfo();
+  info.brand = SysctlString("machdep.cpu.brand_string");
+  info.cores = SysctlInt("hw.physicalcpu");
+  info.logical_cores = SysctlInt("hw.logicalcpu");
+  if (info.brand.empty() && info.cores == 0)
+    return false;
+
+  // "Apple M2 (4P + 4E)": performance levels, perflevel0 is the fastest
+  int nLevels = SysctlInt("hw.nperflevels");
+  if (nLevels > 1)
+  {
+    std::string sLevels;
+    for (int i = 0; i < nLevels; i++)
+    {
+      std::string sPrefix = "hw.perflevel" + std::to_string(i) + ".";
+      int nCores = SysctlInt((sPrefix + "physicalcpu").c_str());
+      std::string sName = SysctlString((sPrefix + "name").c_str()); // "Performance", "Efficiency"
+      if (nCores == 0)
+        continue;
+      if (!sLevels.empty())
+        sLevels += " + ";
+      sLevels += std::to_string(nCores) + (sName.empty() ? "x level " + std::to_string(i) : std::string(1, sName[0]));
+    }
+    if (!sLevels.empty())
+      info.brand += " (" + sLevels + ")";
+  }
+
+  // the names of the libcpuid ARM list in SysInfo.cpp
+  static const struct { const char *pszSysctl; const char *pszName; } features[] =
+  {
+    { "hw.optional.AdvSIMD",           "NEON" },
+    { "hw.optional.arm.FEAT_FP16",     "FP16" },
+    { "hw.optional.arm.FEAT_DotProd",  "DOTPROD" },
+    { "hw.optional.arm.FEAT_I8MM",     "I8MM" },
+    { "hw.optional.arm.FEAT_BF16",     "BF16" },
+    { "hw.optional.arm.FEAT_SVE",      "SVE" },
+    { "hw.optional.arm.FEAT_SVE2",     "SVE2" },
+    { "hw.optional.arm.FEAT_SME",      "SME" },
+    { "hw.optional.arm.FEAT_SME2",     "SME2" },
+  };
+  for (const auto &f : features)
+    if (SysctlInt(f.pszSysctl) == 1)
+      info.instruction_sets += (info.instruction_sets.empty() ? "" : ", ") + std::string(f.pszName);
+
+  return true;
+}
+#else
 bool platform::GetOsCpuInfo(OsCpuInfo &)
 {
   return false;
 }
+#endif

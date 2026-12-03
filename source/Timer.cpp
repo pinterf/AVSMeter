@@ -67,9 +67,9 @@ std::string CTimer::FormatTimeString(int64_t i_milliseconds, bool b_rightaligned
 
   int iRet = -1;
   if (hours < 100)
-    iRet = sprintf(buffer, "   %02u:%02u:%02u.%03u", hours, minutes, seconds, milliseconds);
+    iRet = snprintf(buffer, sizeof(buffer), "   %02u:%02u:%02u.%03u", hours, minutes, seconds, milliseconds);
   else
-    iRet = sprintf(buffer, "%5u:%02u:%02u.%03u", hours, minutes, seconds, milliseconds);
+    iRet = snprintf(buffer, sizeof(buffer), "%5u:%02u:%02u.%03u", hours, minutes, seconds, milliseconds);
 
   if (iRet < 0)
     return "buffer overflow";

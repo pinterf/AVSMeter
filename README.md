@@ -5,7 +5,7 @@ diagnosing AviSynth installations and plugins. Originally developed by
 **Groucho2004** for Windows, it measures how quickly a script delivers video
 frames and/or audio samples without encoding them, helping identify slow
 filters, bottlenecks, and crashes. This continuation runs on Windows (x86, x64)
-and Linux (x86_64, aarch64); a Windows on ARM64 build (llvm-mingw) is provided
+and Linux (x86_64, aarch64); Windows on ARM64 (llvm-mingw) and macOS (universal) builds are provided
 but untested.
 
 It reports clip information, minimum/maximum/average processing speed, audio
@@ -57,7 +57,7 @@ want to build libcpuid from source.
 
 Since then, AVSMeter builds with CMake as well and runs natively on Linux
 x86_64 and aarch64 against AviSynth+ (`libavisynth.so`); see
-[Building with CMake](#building-with-cmake-windows-linux) and
+[Building with CMake](#building-with-cmake-windows-linux-macos) and
 [Linux notes](#linux-notes). Audio can be benchmarked with `-audio` / `-av`; see
 [Audio benchmarking](#audio-benchmarking). GPU sensors work on Linux too; see
 [GPU sensors on Linux](#gpu-sensors-on-linux). The current release is **v4.0
@@ -245,8 +245,10 @@ that this is ignored because incremental linking is disabled.
 
 - rebuilds Release x86 and x64 with MSBuild;
 - cross-builds Windows ARM64 with llvm-mingw (`LLVM_MINGW_ROOT`, CMake, Ninja);
+- cross-builds macOS arm64 and x86_64 and joins them into a universal binary (see [macOS](#macos));
 - runs the characterization tests on the x86 and x64 exes;
-- writes `build\release\<version>\` and `build\release\AVSMeter-<version>-<YYYYMMDD>.7z`.
+- writes `build\release\<version>\` and `build\release\AVSMeter-<version>-<YYYYMMDD>.7z`,
+  and for macOS `build\release\<version>-macOS\` and `AVSMeter-<version>-<YYYYMMDD>-macOS.tar.gz`.
 
 The version comes from `VERSION_STR` in `source\version.h`. The archive contains
 no source:
@@ -259,7 +261,7 @@ doc\AVSMeter.html, *.png, history.txt
 CHANGELOG.md, LICENSE
 ```
 
-`BUILD_MSVC=0`, `BUILD_ARM64=0` and `RUN_TESTS=0` skip a step; `VER`, `BUILD_DATE`
+`BUILD_MSVC=0`, `BUILD_ARM64=0`, `BUILD_MACOS=0` and `RUN_TESTS=0` skip a step; `VER`, `BUILD_DATE`
 and `DEST_ROOT` can be overridden.
 
 ### Windows targeting
@@ -385,7 +387,7 @@ target `AVSMeter.exe` while the linker produces `AVSMeter64.exe`; this known
 inconsistency must be corrected before relying on incremental builds. These
 commands describe the supplied entry points, not successful builds.
 
-## Building with CMake (Windows, Linux)
+## Building with CMake (Windows, Linux, macOS)
 
 CMake 3.22 or later, C++17. Presets are in `CMakePresets.json`. On Linux
 (Ubuntu) install `sudo apt install build-essential cmake ninja-build git`, plus
@@ -476,6 +478,47 @@ the ones not measured; unsupported drivers (e.g. `radeon`, `nouveau`) are marked
 
 WSL2 passes all GPUs through `/dev/dxg` without DRM devices: only NVIDIA (NVML)
 works there.
+
+### macOS
+
+A universal `avsmeter` (Apple silicon arm64, macOS 11+; Intel x86_64, macOS 10.15+), for
+AviSynth+ 3.7.7 or later. It is built and linked, but **untested on a real Mac** so far.
+
+- **Building on Windows (cross):** the same toolchain as the AviSynth+ macOS build:
+  llvm-mingw's clang, Apple's `MacOSX.sdk` (from "Command Line Tools for Xcode"; Apple's
+  licence keeps it out of any toolchain) and lld as `ld64.lld`. The paths are in
+  `cmake/toolchains/clang-macos.cmake` (`LLVM_MINGW_ROOT`, `MACOS_SDK`, `MACOS_LD`; defaults
+  under `C:\avsplus_build_deps`). `scripts/macos_universal.py` joins the two builds
+  (llvm-mingw has no `lipo`):
+
+  ```bat
+  cmake --preset macos-arm64 && cmake --build --preset macos-arm64
+  cmake --preset macos-x86_64 && cmake --build --preset macos-x86_64
+  python -I scripts\macos_universal.py lipo build\avsmeter build\macos-arm64\avsmeter build\macos-x86_64\avsmeter
+  ```
+
+  `build_release.bat` does this too and writes `AVSMeter-<version>-<YYYYMMDD>-macOS.tar.gz`
+  (a `.tar.gz`: it keeps the executable mode). lld signs the arm64 binary ad hoc, without which
+  macOS refuses to run it.
+- **Building on a Mac:** `cmake --preset macos && cmake --build --preset macos` (Apple clang,
+  universal).
+- **C++ runtime:** AVSMeter and AviSynth+ for macOS use the system's libc++. `-avsinfo` reports
+  C++ plugins linked with GCC's libstdc++ (Homebrew GCC) as errors without loading them;
+  C-Interface plugins work whichever compiler built them.
+- **Loading:** `libavisynth.dylib` is searched in `DYLD_LIBRARY_PATH`, then
+  `DYLD_FALLBACK_LIBRARY_PATH` or its default (`~/lib`, `/usr/local/lib`, `/usr/lib`), then
+  `/opt/homebrew/lib`, and loaded by that full path. The AviSynth+ packages install into
+  `/usr/local`. `-avsinfo` reads Mach-O headers, also universal files, and takes the version
+  from the file name (`libavisynth.3.7.7.dylib`).
+- **CPU:** on Apple silicon libcpuid cannot read the CPU registers, so the brand, the
+  performance/efficiency core counts and the instruction sets come from `sysctl`. Intel Macs
+  are identified by libcpuid.
+- **Usage figures:** memory is the resident size and CPU usage comes from the Mach task and
+  host statistics. `-gpu` is not supported on macOS.
+- **The unsigned download:** a browser download is quarantined, and macOS then refuses to run
+  the binary ("cannot be verified"). Run `xattr -d com.apple.quarantine avsmeter` once, or
+  use "Open Anyway" in System Settings > Privacy & Security after the first attempt.
+- The settings file is found as on Linux (`~/.config/avsmeter/avsmeter.ini`).
 
 ## Tests
 

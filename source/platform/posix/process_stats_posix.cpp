@@ -25,8 +25,68 @@
 #include <vector>
 
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#include <sys/resource.h>
+#endif
 
 
+#if defined(__APPLE__)
+// macOS has no /proc: the Mach host and task statistics. Unit: microseconds for both.
+bool platform::GetCpuTimes(CpuTimes &times)
+{
+  times = CpuTimes();
+
+  // all CPUs: user + system + idle + nice ticks (CLK_TCK)
+  host_cpu_load_info_data_t load;
+  mach_msg_type_number_t uiCount = HOST_CPU_LOAD_INFO_COUNT;
+  if (host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, (host_info_t)&load, &uiCount) != KERN_SUCCESS)
+    return false;
+
+  uint64_t uiTicks = 0;
+  for (int i = 0; i < CPU_STATE_MAX; i++)
+    uiTicks += load.cpu_ticks[i];
+  long lTck = sysconf(_SC_CLK_TCK);
+  if (uiTicks == 0 || lTck <= 0)
+    return false;
+
+  // this process: getrusage is in real time units (task_info's thread times are not on Apple silicon)
+  struct rusage ru;
+  if (getrusage(RUSAGE_SELF, &ru) != 0)
+    return false;
+
+  times.system = uiTicks * 1000000ull / (uint64_t)lTck;
+  times.process = (uint64_t)ru.ru_utime.tv_sec * 1000000ull + (uint64_t)ru.ru_utime.tv_usec +
+                  (uint64_t)ru.ru_stime.tv_sec * 1000000ull + (uint64_t)ru.ru_stime.tv_usec;
+  return true;
+}
+
+
+uint64_t platform::ProcessWorkingSetBytes()
+{
+  mach_task_basic_info_data_t info;
+  mach_msg_type_number_t uiCount = MACH_TASK_BASIC_INFO_COUNT;
+  if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &uiCount) != KERN_SUCCESS)
+    return 0;
+
+  return (uint64_t)info.resident_size;
+}
+
+
+unsigned platform::ProcessThreadCount()
+{
+  thread_act_array_t threads = nullptr;
+  mach_msg_type_number_t nThreads = 0;
+  if (task_threads(mach_task_self(), &threads, &nThreads) != KERN_SUCCESS)
+    return 0;
+
+  for (mach_msg_type_number_t i = 0; i < nThreads; i++)
+    mach_port_deallocate(mach_task_self(), threads[i]);
+  vm_deallocate(mach_task_self(), (vm_address_t)threads, nThreads * sizeof(thread_act_t));
+
+  return (unsigned)nThreads;
+}
+#else
 namespace
 {
   // Fields of /proc/self/stat after the command name, which may contain spaces and ')'.
@@ -102,3 +162,4 @@ unsigned platform::ProcessThreadCount()
 
   return (unsigned)std::strtoul(vFields[17].c_str(), nullptr, 10); // num_threads
 }
+#endif

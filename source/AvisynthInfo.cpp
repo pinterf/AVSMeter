@@ -87,6 +87,19 @@ constexpr bool kMSVCCppAbi = true;
 constexpr bool kMSVCCppAbi = false;
 #endif
 
+#if defined(__APPLE__)
+// macOS: AviSynth+ and AVSMeter use the system C++ library, libc++. A C++ binary built with Homebrew's
+// GCC links GCC's libstdc++: other std:: types and exception/RTTI runtime, unusable across the C++ interface.
+bool IsForeignCppAbi(const platform::BinaryInfo &bi)
+{
+  return std::any_of(bi.imports.begin(), bi.imports.end(),
+    [](const std::string &s) { return s.find("libstdc++") != std::string::npos; });
+}
+
+constexpr const char *kCppAbiName = "libc++";
+constexpr const char *kForeignCompiler = "GCC (libstdc++)";
+constexpr const char *kOwnCompilers = "clang (libc++)";
+#else
 // Built with the other C++ ABI than AVSMeter (Windows only)
 bool IsForeignCppAbi(const platform::BinaryInfo &bi)
 {
@@ -96,6 +109,7 @@ bool IsForeignCppAbi(const platform::BinaryInfo &bi)
 constexpr const char *kCppAbiName = kMinGWCppAbi ? "MinGW" : "MSVC";
 constexpr const char *kForeignCompiler = kMinGWCppAbi ? "MSVC" : "MinGW (llvm-mingw or GCC)";
 constexpr const char *kOwnCompilers = kMinGWCppAbi ? "llvm-mingw or GCC" : "MSVC or clang-cl";
+#endif
 }
 
 
@@ -1208,7 +1222,10 @@ void CAvisynthInfo::GetDLLDependencies(std::string s_dll, std::string &s_depende
 
   if (fftw_fail)
   {
-#ifndef _WIN32
+#if defined(__APPLE__)
+    if (sTemp.find("libfftw3f") != std::string::npos)
+      s_hint += "The single precision FFTW library doesn't seem to be installed\n      (Homebrew: brew install fftw)\n";
+#elif !defined(_WIN32)
     if ((sTemp.find("libfftw3f_threads.so.3") != std::string::npos) || (sTemp.find("libfftw3f.so.3") != std::string::npos))
       s_hint += "The single precision FFTW library doesn't seem to be installed\n      (Debian/Ubuntu: libfftw3-single3, Fedora: fftw-libs-single, Arch: fftw)\n";
 #endif
@@ -1261,6 +1278,8 @@ bool CAvisynthInfo::CheckFFTW(std::string s_dll, std::string &s_failed_deps)
       //FFTW is often loaded at runtime, so it is not always an import: look for the name
 #ifdef _WIN32
       static const char *const pszFFTWNames[] = { "libfftw3f-3.dll", "fftw3.dll" };
+#elif defined(__APPLE__)
+      static const char *const pszFFTWNames[] = { "libfftw3f_threads.3.dylib", "libfftw3f.3.dylib" };
 #else
       static const char *const pszFFTWNames[] = { "libfftw3f_threads.so.3", "libfftw3f.so.3" }; //fft3dfilter/mvtools, dfttest
 #endif

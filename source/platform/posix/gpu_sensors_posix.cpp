@@ -470,6 +470,13 @@ void platform::GpuSensors::Init(const std::string &s_select)
   sError = "";
   sNote = "";
 
+#if defined(__APPLE__)
+  // No NVML or DRM sysfs on macOS; Apple's GPU statistics (IOKit, IOReport) are not supported yet
+  (void)s_select;
+  sError = "GPU sensors are not supported on macOS";
+  return;
+#endif
+
   if (s_select == "amd")
   {
     InitDrm(kVendorAmd);

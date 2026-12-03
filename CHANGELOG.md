@@ -9,6 +9,17 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
 ### New
 
+- macOS build, untested on a real Mac so far: a universal `avsmeter` (Apple silicon,
+  macOS 11+; Intel, macOS 10.15+) for AviSynth+ 3.7.7 and later. It is cross-compiled
+  on Windows with llvm-mingw's clang and Apple's SDK (presets `macos-arm64`,
+  `macos-x86_64`; `build_release.bat` writes a `-macOS.tar.gz`), or built on a Mac
+  (preset `macos`).
+  - `-avsinfo` reads Mach-O libraries, also universal ones, and reports C++ plugins
+    built with GCC's libstdc++ as errors.
+  - On Apple silicon the CPU brand, the core counts per performance level and the
+    instruction sets come from `sysctl`.
+  - `-gpu` is not supported on macOS.
+
 - `-gpu` on Windows works without GPU-Z: when GPU-Z is not running, AVSMeter
   reads the GPU performance counters of Windows (as Task Manager; Windows 10
   1709+), for any GPU and also on Windows on ARM64. GPU usage is engine busy
