@@ -38,6 +38,10 @@ GitHub runs the workflow that is on the pushed branch, so `main` is not touched.
 * Benchmarks with `tests/scripts`: video with `-log -csv`, `-audio`, `-av`, `-info`, `-range`; a script
   in a folder with non-ASCII characters.
 * Syntax and runtime errors exit with an error (255), not a crash.
+* The AviSynth error message reaches AVSMeter, and a small C++ host built on the runner catches the core's
+  `IScriptEnvironment::NotFound` and `AvisynthError` by type. Both need an AviSynth+ from 5175cf45 or later
+  (before it the core's type info was hidden and libc++ compares it by address); with older packages these
+  steps fail but do not fail the job.
 * `-gpu` says it is not supported on macOS.
 * The crash report: a C plugin built on the runner (`libcrashtest.dylib`) writes to address 0; AVSMeter must
   print the report naming that library and exit with SIGSEGV/SIGBUS.

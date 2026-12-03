@@ -118,6 +118,39 @@ jobs:
           cat runtime_error.txt
           grep -q "characterization runtime error" runtime_error.txt
 
+      - name: A C++ host catches the core's exceptions by type
+        if: ${{ !cancelled() }}
+        # The same fix as above (AviSynthPlus 5175cf45): NotFound and AvisynthError thrown by the core, caught
+        # by type in a host built here; AVSMeter itself asks FunctionExists() first and never triggers NotFound.
+        continue-on-error: true
+        run: |
+          cat > catch_test.cpp <<'EOF'
+          #include <avisynth.h>
+          #include <cstdio>
+          const AVS_Linkage *AVS_linkage = nullptr;
+          int main()
+          {
+            IScriptEnvironment *env = CreateScriptEnvironment(AVISYNTH_INTERFACE_VERSION);
+            if (!env) { std::printf("no environment\n"); return 2; }
+            AVS_linkage = env->GetAVSLinkage();
+            int ok = 0;
+            try { env->Invoke("NoSuchFunction_xyz", AVSValue(nullptr, 0)); }
+            catch (IScriptEnvironment::NotFound &) { std::printf("ok   NotFound caught\n"); ok++; }
+            catch (...) { std::printf("FAIL NotFound fell through to catch (...)\n"); }
+            try { env->ThrowError("thrown by ThrowError"); }
+            catch (const AvisynthError &e) { std::printf("ok   AvisynthError caught: %s\n", e.msg); ok++; }
+            catch (...) { std::printf("FAIL AvisynthError (ThrowError) fell through to catch (...)\n"); }
+            try { env->Invoke("Eval", AVSValue("Assert(false, \"thrown by a script\")")); }
+            catch (const AvisynthError &e) { std::printf("ok   AvisynthError caught: %s\n", e.msg); ok++; }
+            catch (...) { std::printf("FAIL AvisynthError (script) fell through to catch (...)\n"); }
+            env->DeleteScriptEnvironment();
+            return ok == 3 ? 0 : 1;
+          }
+          EOF
+          clang++ -std=c++17 -O1 -I/usr/local/include/avisynth catch_test.cpp -L/usr/local/lib -lavisynth \
+                  -Wl,-rpath,/usr/local/lib -o catch_test
+          ./catch_test
+
       - name: -gpu is reported as not supported
         if: ${{ !cancelled() }}   # independent of the steps before
         run: |

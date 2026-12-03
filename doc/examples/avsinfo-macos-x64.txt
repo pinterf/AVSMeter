@@ -16,7 +16,7 @@ File / Product version:     3.7.6 / 3.7.6
 Interface Version:          14.1
 Multi-threading support:    Yes
 libavisynth.dylib location: /usr/local/lib/libavisynth.3.7.6.dylib
-libavisynth.dylib time stamp:2026-12-03, 18:53:24 (UTC)
+libavisynth.dylib time stamp: 2026-12-03, 19:20:52 (UTC)
 Autoload dir (AVS+, x64):   /Users/runner/.avisynth
 Autoload dir (AVS+, x64):   /Users/runner/.local/lib/avisynth
 Autoload dir (AVS+, x64):   /usr/local/lib/avisynth
