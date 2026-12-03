@@ -20,6 +20,10 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
 ### Fixes
 
+- Linux: AviSynth+ 3.7.7, whose core exports only the C API and
+  `CreateScriptEnvironment` (`AVS_linkage` is hidden), was refused as "too
+  old". The AviSynth 2.5/2.6 check by the `AVS_linkage` export is now
+  Windows-only; on Linux the core must export `CreateScriptEnvironment`.
 - An AviSynth+ core with the other C++ ABI (MSVC or MinGW) than AVSMeter is
   refused with an error instead of crashing in "Query Avisynth info", on every
   Windows architecture (the MinGW check was ARM64 only, the MSVC one missing).

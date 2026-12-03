@@ -157,7 +157,6 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
   bAutoloadDirsKnown = false;
   vAutoloadDirs.clear();
   nAutoloadErrorIdx = SIZE_MAX;
-  bool bAVSLinkage = false;
   bool bSuccess = true;
   s_ErrorMsg = "";
 
@@ -210,6 +209,9 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
     return false;
   }
 
+#ifdef _WIN32
+  // AviSynth 2.5 and 2.6 Alpha/RC do not export AVS_linkage
+  bool bAVSLinkage = false;
   for (std::string sName : bi.exports)
   {
     utils.StrToLC(sName);
@@ -219,7 +221,6 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
       break;
     }
   }
-
 
   if (!bAVSLinkage)
   {
@@ -232,6 +233,15 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
 
     return false;
   }
+#else
+  // POSIX has AviSynth+ only (3.5+). Since 3.7.7 its core exports only the C API and
+  // CreateScriptEnvironment/2: AVS_linkage is hidden on purpose (it would interpose plugins' own copy).
+  if (std::find(bi.exports.begin(), bi.exports.end(), "CreateScriptEnvironment") == bi.exports.end())
+  {
+    s_ErrorMsg = utils.StrFormat("Error: %s does not export CreateScriptEnvironment, it is not an AviSynth+ core:\n%s", platform::kAvsLibFileName, platform::NativeSystemPath(sDLLPath).c_str());
+    return false;
+  }
+#endif
 
 
   sDLLPath = platform::NativeSystemPath(sDLLPath);
