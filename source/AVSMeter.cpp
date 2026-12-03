@@ -2431,6 +2431,9 @@ std::string CreateLogFile(std::string &s_avsfile, std::string &s_logbuffer, std:
     sAVSBuffer += sCurrentLine + "\n";
 
   hAVSFile.close();
+  // A UTF-8 BOM (AviSynth+ 14.2+: the script is UTF-8) is no text: it would be a U+FEFF in the middle of the log
+  if (sAVSBuffer.compare(0, 3, "\xEF\xBB\xBF") == 0)
+    sAVSBuffer.erase(0, 3);
   sAVSBuffer = platform::ToUtf8(sAVSBuffer);
   utils.StrTrim(sAVSBuffer);
 

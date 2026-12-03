@@ -36,6 +36,7 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
   Raspberry Pi 5 showed "1 physical cores / 4 logical cores" instead of 4 / 4.
 - An unexpected exception is reported with its C++ type, not with an unrelated
   system error text.
+- The log no longer copies a script's UTF-8 BOM into its [Script] section.
 - Linux: AviSynth+ 3.7.7, whose core exports only the C API and
   `CreateScriptEnvironment` (`AVS_linkage` is hidden), was refused as "too
   old". The AviSynth 2.5/2.6 check by the `AVS_linkage` export is now
