@@ -192,7 +192,19 @@ void CSysInfo::GetARMCoreTypes()
     for (uint8_t i = 0; i < system.num_cpu_types; i++)
     {
       const struct cpu_id_t &type = system.cpu_types[i];
-      iCores += type.num_cores;
+
+      // The cores from the OS where it knows them: libcpuid's own count rests on MPIDR_EL1, which
+      // Linux hides from user space (a Raspberry Pi 5 shows as 1 core with 4 threads).
+      // Bit n of affinity_mask: logical CPU n, numbered like the OS does.
+      std::vector<int> vCpus;
+      for (int iCpu = 0; iCpu < (int)(sizeof(type.affinity_mask.__bits) * 8); iCpu++)
+        if (type.affinity_mask.__bits[iCpu / 8] & (1 << (iCpu % 8)))
+          vCpus.push_back(iCpu);
+      int iTypeCores = vCpus.empty() ? 0 : platform::OsCoreCount(vCpus);
+      if (iTypeCores <= 0)
+        iTypeCores = type.num_cores;
+
+      iCores += iTypeCores;
       iLogical += type.num_logical_cpus;
       if (i > 0)
       {
@@ -200,7 +212,7 @@ void CSysInfo::GetARMCoreTypes()
         sCodeName += " + ";
       }
       if (system.num_cpu_types > 1)
-        sBrand += utils.StrFormat("%dx ", type.num_cores);
+        sBrand += utils.StrFormat("%dx ", iTypeCores);
       sBrand += RemoveMultipleWhiteSpaces(type.brand_str);
       sCodeName += RemoveMultipleWhiteSpaces(type.cpu_codename);
     }

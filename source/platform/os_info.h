@@ -20,6 +20,7 @@
 #define _PLATFORM_OS_INFO_H
 
 #include <string>
+#include <vector>
 
 namespace platform
 {
@@ -27,7 +28,7 @@ namespace platform
   bool        Is64BitOS();
 
   // CPU details from the OS, for when libcpuid cannot identify the CPU (libcpuid 0.8.2 reads the
-  // ARM ID registers on Linux and FreeBSD only). Implemented for Windows on ARM64, false elsewhere.
+  // ARM ID registers on Linux and FreeBSD only). Implemented for Windows on ARM64 and macOS, false elsewhere.
   struct OsCpuInfo
   {
     std::string brand;
@@ -36,6 +37,11 @@ namespace platform
     std::string instruction_sets; // "NEON, DOTPROD, ...", the names of the libcpuid ARM list
   };
   bool        GetOsCpuInfo(OsCpuInfo &info);
+
+  // Physical cores among the given logical CPUs (OS numbering), from the OS's CPU topology; 0 if unknown.
+  // Linux on ARM: libcpuid takes the core IDs from MPIDR_EL1, which the kernel emulates for user space
+  // without the affinity fields, so all CPUs look like threads of one core. Linux only, 0 elsewhere.
+  int         OsCoreCount(const std::vector<int> &v_cpus);
 }
 
 

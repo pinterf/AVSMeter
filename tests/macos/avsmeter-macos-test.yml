@@ -1,0 +1,168 @@
+# One-off test of the cross-built macOS avsmeter (build_release.bat) on GitHub's macOS runners.
+# Lives only on a throwaway orphan branch (see tests/macos/README.md), next to the AVSMeter -macOS.tar.gz,
+# an AviSynth+ macOS .pkg, the test scripts and a source snapshot; it runs when that branch is pushed.
+name: macOS test
+
+on:
+  push:
+    branches: [macos-test]
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]   # Apple silicon, Intel
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System
+        run: |
+          sw_vers
+          uname -m
+          sysctl -n machdep.cpu.brand_string
+          sysctl hw.physicalcpu hw.logicalcpu hw.nperflevels 2>/dev/null || true
+          sysctl hw.optional 2>/dev/null || true
+
+      - name: The binary (lipo, codesign, otool, mode)
+        run: |
+          mkdir dist && tar -xzf AVSMeter-*-macOS.tar.gz -C dist
+          AVSM=$(echo dist/*/avsmeter)
+          echo "AVSM=$PWD/$AVSM" >> "$GITHUB_ENV"
+          ls -la "$(dirname "$AVSM")"
+          test -x "$AVSM"
+          lipo -info "$AVSM"
+          codesign -dv "$AVSM" 2>&1 | grep -E 'Format|Signature' || true
+          otool -L "$AVSM"
+          otool -l "$AVSM" | grep -A3 LC_BUILD_VERSION | grep -E 'minos|platform'
+
+      - name: Install AviSynth+
+        run: |
+          sudo installer -pkg AviSynthPlus_*.pkg -target /
+          ls -la /usr/local/lib/libavisynth* /usr/local/lib/avisynth
+
+      - name: Test plugin that crashes (C API)
+        run: |
+          cat > crash.c <<'EOF'
+          #include <avisynth_c.h>
+          static AVS_Value AVSC_CC crash_fn(AVS_ScriptEnvironment *env, AVS_Value args, void *user)
+          {
+            (void)env; (void)args; (void)user;
+            volatile int *p = 0;
+            *p = 1;
+            return avs_void;
+          }
+          AVSC_EXPORT const char *AVSC_CC avisynth_c_plugin_init(AVS_ScriptEnvironment *env)
+          {
+            avs_add_function(env, "CrashNow", "", crash_fn, 0);
+            return "crash test";
+          }
+          EOF
+          clang -shared -O1 -I/usr/local/include/avisynth crash.c -L/usr/local/lib -lavisynth -o libcrashtest.dylib
+          printf 'LoadPlugin("%s/libcrashtest.dylib")\nCrashNow()\nBlankClip()\n' "$PWD" > crash.avs
+
+      - name: -avsinfo
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          "$AVSM" -avsinfo -log | tee avsinfo.txt
+          grep -q "libavisynth.dylib location" avsinfo.txt
+          grep -qi "Interface Version" avsinfo.txt
+          ls -la avsinfo*.log && cat avsinfo*.log
+
+      - name: Video, log and CSV
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          "$AVSM" scripts/video.avs -log -csv | tee video.txt
+          ls -la scripts/
+          cat scripts/video*.log
+          head -5 scripts/video*.csv
+
+      - name: Audio, audio+video, info, range
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          "$AVSM" scripts/audio_only.avs -audio
+          "$AVSM" scripts/audio_video.avs -av
+          "$AVSM" scripts/short.avs -info
+          "$AVSM" scripts/short.avs -range=2,7
+
+      - name: Non-ASCII path (UTF-8)
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          mkdir -p "tést ű 測試"
+          cp scripts/short.avs "tést ű 測試/clip é.avs"
+          "$AVSM" "tést ű 測試/clip é.avs" -log
+          ls "tést ű 測試"
+
+      - name: Script errors give an error, no crash
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          for s in syntax_error runtime_error; do
+            set +e; "$AVSM" "scripts/$s.avs"; rc=$?; set -e
+            echo "== $s: exit code $rc"
+            # AVSMeter returns -1 for script errors (tests/run-characterization.ps1): 255 in the shell
+            if [ $rc -ne 255 ]; then echo "expected exit code 255"; exit 1; fi
+          done
+
+      - name: AviSynth error messages reach AVSMeter
+        if: ${{ !cancelled() }}
+        # Fails with AviSynth+ cores built with hidden visibility before the AVS_EXCEPTION_EXPORT fix: libc++
+        # compares exception type info by address, AvisynthError ends in catch (...) without its message.
+        continue-on-error: true
+        run: |
+          set +e; "$AVSM" scripts/runtime_error.avs > runtime_error.txt 2>&1; set -e
+          cat runtime_error.txt
+          grep -q "characterization runtime error" runtime_error.txt
+
+      - name: -gpu is reported as not supported
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          set +e; "$AVSM" scripts/short.avs -gpu 2>&1 | tee gpu.txt; set -e
+          grep -qi "not supported on macOS" gpu.txt
+
+      - name: Crash report (SIGSEGV in a plugin)
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          set +e; "$AVSM" crash.avs > crash.txt 2>&1; rc=$?; set -e
+          cat crash.txt
+          echo "exit code $rc"
+          # the signal is raised again after the report: 128 + SIGSEGV (11) or SIGBUS (10)
+          [ $rc -eq 139 ] || [ $rc -eq 138 ]
+          grep -q "Fatal error: SIG" crash.txt
+          grep -q "libcrashtest.dylib" crash.txt
+
+      - name: x86_64 half under Rosetta 2 (Apple silicon only)
+        if: ${{ !cancelled() && runner.arch == 'ARM64' }}
+        continue-on-error: true
+        run: |
+          sudo softwareupdate --install-rosetta --agree-to-license || true
+          arch -x86_64 "$AVSM" -avsinfo | head -30
+          arch -x86_64 "$AVSM" scripts/video.avs
+
+      - name: Native build from source (Apple clang, preset macos)
+        if: ${{ !cancelled() }}   # independent of the steps before
+        run: |
+          brew list ninja >/dev/null 2>&1 || brew install ninja
+          cd src
+          cmake --preset macos 2>&1 | tail -3
+          cmake --build --preset macos 2>&1 | grep -E "warning|error|Linking" || true
+          test -x build/macos/avsmeter
+          lipo -info build/macos/avsmeter
+          build/macos/avsmeter -avsinfo | head -20
+          build/macos/avsmeter ../scripts/video.avs
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.runner }}
+          path: |
+            *.txt
+            *.log
+            scripts/*.log
+            scripts/*.csv
+          if-no-files-found: ignore

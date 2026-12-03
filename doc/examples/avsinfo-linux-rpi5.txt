@@ -1,0 +1,27 @@
+Log file created with:      AVSMeter 4.0 (aarch64)
+Command line switches:      -avsinfo -log
+
+[OS/Hardware info]
+Operating system:           Debian GNU/Linux 13 (trixie), Linux 6.18.50+rpt-rpi-2712 (aarch64)
+
+CPU:                        Cortex-A76 / Enyo
+                            NEON, FP16, DOTPROD
+                            4 physical cores / 4 logical cores
+
+
+[Avisynth info]
+VersionString:              AviSynth+ 3.7.6 (aarch64)
+VersionNumber:              3.76
+File / Product version:     3.7.6 / 3.7.6
+Interface Version:          14.2
+Multi-threading support:    Yes
+libavisynth.so location:    /home/avsbench/avsmeter-bench/avsplus/lib/libavisynth.so.3.7.6
+libavisynth.so time stamp:  2026-12-03, 18:44:44 (UTC)
+Autoload dir (AVS+, aarch64): /home/avsbench/.avisynth
+Autoload dir (AVS+, aarch64): /home/avsbench/.local/lib/avisynth
+Autoload dir (AVS+, aarch64): /home/avsbench/avsmeter-bench/avsplus/lib/avisynth
+
+
+[C++ 2.6 Plugins (64 Bit)]  [Version, Time stamp]
+/home/avsbench/avsmeter-bench/avsplus/lib/avisynth/libconvertstacked.so  [n/a, 2026-12-03]
+/home/avsbench/avsmeter-bench/avsplus/lib/avisynth/libshibatch.so  [n/a, 2026-12-03]

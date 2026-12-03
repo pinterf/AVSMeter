@@ -298,3 +298,10 @@ bool platform::GetOsCpuInfo(OsCpuInfo &info)
   return false;
 #endif
 }
+
+
+// libcpuid identifies Windows CPUs from cpuid (x86) or not at all (ARM64: GetOsCpuInfo)
+int platform::OsCoreCount(const std::vector<int> &)
+{
+  return 0;
+}

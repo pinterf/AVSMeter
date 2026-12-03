@@ -31,6 +31,11 @@ Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
 ### Fixes
 
+- Linux on ARM: the physical core count comes from the kernel's CPU topology.
+  libcpuid reads it from MPIDR_EL1, which Linux hides from programs, so a
+  Raspberry Pi 5 showed "1 physical cores / 4 logical cores" instead of 4 / 4.
+- An unexpected exception is reported with its C++ type, not with an unrelated
+  system error text.
 - Linux: AviSynth+ 3.7.7, whose core exports only the C API and
   `CreateScriptEnvironment` (`AVS_linkage` is hidden), was refused as "too
   old". The AviSynth 2.5/2.6 check by the `AVS_linkage` export is now

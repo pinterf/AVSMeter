@@ -21,6 +21,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <set>
 
 #include <sys/utsname.h>
 #if defined(__APPLE__)
@@ -44,11 +45,20 @@ namespace
   }
 
 
+  // 32 or 64 bit integer values
   int SysctlInt(const char *psz_name, int i_default = 0)
   {
-    int iValue = 0;
+    int64_t iValue = 0;
     size_t uiLen = sizeof(iValue);
-    return (sysctlbyname(psz_name, &iValue, &uiLen, nullptr, 0) == 0) ? iValue : i_default;
+    if (sysctlbyname(psz_name, &iValue, &uiLen, nullptr, 0) != 0)
+      return i_default;
+    if (uiLen == sizeof(int32_t))
+    {
+      int32_t i32;
+      memcpy(&i32, &iValue, sizeof(i32));
+      return i32;
+    }
+    return (uiLen == sizeof(int64_t)) ? (int)iValue : i_default;
   }
 
 
@@ -185,8 +195,16 @@ bool platform::GetOsCpuInfo(OsCpuInfo &info)
     { "hw.optional.arm.FEAT_SME2",     "SME2" },
   };
   for (const auto &f : features)
-    if (SysctlInt(f.pszSysctl) == 1)
+  {
+    bool bHas = (SysctlInt(f.pszSysctl) == 1);
+#if defined(__aarch64__)
+    // AdvSIMD is part of the arm64 ABI of macOS: also where a VM leaves the sysctl out
+    if (std::strcmp(f.pszName, "NEON") == 0)
+      bHas = true;
+#endif
+    if (bHas)
       info.instruction_sets += (info.instruction_sets.empty() ? "" : ", ") + std::string(f.pszName);
+  }
 
   return true;
 }
@@ -194,5 +212,40 @@ bool platform::GetOsCpuInfo(OsCpuInfo &info)
 bool platform::GetOsCpuInfo(OsCpuInfo &)
 {
   return false;
+}
+#endif
+
+
+#if defined(__linux__)
+// A core is a distinct (package, cluster, core) in /sys/devices/system/cpu/cpuN/topology:
+// SMT threads share it, cores of separate clusters (big.LITTLE) have their own.
+int platform::OsCoreCount(const std::vector<int> &v_cpus)
+{
+  std::set<std::string> cores;
+  for (int iCpu : v_cpus)
+  {
+    std::string sDir = "/sys/devices/system/cpu/cpu" + std::to_string(iCpu) + "/topology/";
+    std::string sKey;
+    for (const char *pszFile : { "physical_package_id", "cluster_id", "core_id" })
+    {
+      std::ifstream file(sDir + pszFile);
+      std::string sValue;
+      if (!(file >> sValue))
+      {
+        if (std::string(pszFile) == "cluster_id") // kernel 5.16+
+          sValue = "-";
+        else
+          return 0;
+      }
+      sKey += sValue + "/";
+    }
+    cores.insert(sKey);
+  }
+  return (int)cores.size();
+}
+#else
+int platform::OsCoreCount(const std::vector<int> &)
+{
+  return 0;
 }
 #endif

@@ -36,6 +36,10 @@
 #include <chrono>
 #include <cstdlib>
 #include <thread>
+#include <typeinfo>
+#if defined(__GXX_ABI_VERSION)
+#include <cxxabi.h>
+#endif
 
 
 #define COLOR_DEFAULT           0
@@ -154,6 +158,26 @@ static CUtils utils;
 static CTimer timer;
 static CAvisynthInfo AvisynthInfo;
 static CSysInfo sys;
+
+
+// For catch (...): the C++ type of the exception where the runtime tells it (Itanium ABI: GCC, clang,
+// MinGW), else the last system error. An AvisynthError of the core lands here, not in catch (AvisynthError),
+// when the type infos of core and AVSMeter differ: macOS's libc++ compares them by address, and a core built
+// with hidden visibility keeps its own copy.
+static std::string UnknownExceptionText()
+{
+#if defined(__GXX_ABI_VERSION)
+  if (const std::type_info *pType = abi::__cxa_current_exception_type())
+  {
+    int iStatus = -1;
+    char *pszName = abi::__cxa_demangle(pType->name(), nullptr, nullptr, &iStatus);
+    std::string sName = (iStatus == 0 && pszName) ? pszName : pType->name();
+    std::free(pszName);
+    return "Unhandled exception of C++ type \"" + sName + "\"";
+  }
+#endif
+  return utils.SysErrorMessage();
+}
 
 
 unsigned int CalculateFrameInterval(std::string &s_avsfile, std::string &s_error);
@@ -374,18 +398,23 @@ int main(int argc, char* argv[])
     if (!AVS_main.IsClip())
       AVS_env->ThrowError("\"%s\":\nScript did not return a clip", cmd.sAVSFile.c_str());
 
-    bool bIsSETMTVersion = true;
+    // SEt's MT build only. Asked first: an exception from the core is not caught here by type on macOS when
+    // the core's type info is hidden (libc++ compares type info by address), see UnknownExceptionText().
+    bool bIsSETMTVersion = AVS_env->FunctionExists("GetMTMode");
     int iMTMode = 0;
-    try
+    if (bIsSETMTVersion)
     {
-      AVS_temp = AVS_env->Invoke("GetMTMode", false);
-      iMTMode = AVS_temp.IsInt() ? AVS_temp.AsInt() : 0;
-      if ((iMTMode > 0) && (iMTMode < 5) && Settings.bInvokeDistributor)
-        AVS_main = AVS_env->Invoke("Distributor", AVS_main);
-    }
-    catch (IScriptEnvironment::NotFound)
-    {
-      bIsSETMTVersion = false;
+      try
+      {
+        AVS_temp = AVS_env->Invoke("GetMTMode", false);
+        iMTMode = AVS_temp.IsInt() ? AVS_temp.AsInt() : 0;
+        if ((iMTMode > 0) && (iMTMode < 5) && Settings.bInvokeDistributor)
+          AVS_main = AVS_env->Invoke("Distributor", AVS_main);
+      }
+      catch (IScriptEnvironment::NotFound)
+      {
+        bIsSETMTVersion = false;
+      }
     }
 
     AVS_clip = AVS_main.AsClip();
@@ -528,7 +557,7 @@ int main(int argc, char* argv[])
       platform::ConsoleCursorUp(2);
     }
 
-    sAVSError = utils.SysErrorMessage();
+    sAVSError = UnknownExceptionText();
     if (sAVSError == "")
       PrintConsole(Settings.bConUseStdOut, COLOR_ERROR, "\nUnknown exception\n");
     else
@@ -1013,11 +1042,11 @@ static int RunAVSInfoMode(const std::string &sAVSMVersion, const stCmdLine &cmd,
   sLogBuffer += sOutBuf;
   PrintConsole(true, COLOR_EMPHASIS, sOutBuf.c_str());
 
-  sOutBuf = utils.StrFormat("%-28s%s\n", (std::string(platform::kAvsLibLabel) + " location:").c_str(), AvisynthInfo.sDLLPath.c_str());
+  sOutBuf = utils.StrFormat("%-27s %s\n", (std::string(platform::kAvsLibLabel) + " location:").c_str(), AvisynthInfo.sDLLPath.c_str());
   sLogBuffer += sOutBuf;
   PrintConsole(true, COLOR_EMPHASIS, sOutBuf.c_str());
 
-  sOutBuf = utils.StrFormat("%-28s%s\n", (std::string(platform::kAvsLibLabel) + " time stamp:").c_str(), AvisynthInfo.sTimeStamp.c_str());
+  sOutBuf = utils.StrFormat("%-27s %s\n", (std::string(platform::kAvsLibLabel) + " time stamp:").c_str(), AvisynthInfo.sTimeStamp.c_str());
   sLogBuffer += sOutBuf;
   PrintConsole(true, COLOR_EMPHASIS, sOutBuf.c_str());
 
@@ -1301,10 +1330,10 @@ static void AppendScriptLogHeader(std::string &sLogBuffer, const std::string &sA
   sOutBuf = utils.StrFormat("Multi-threading support:    %s", AvisynthInfo.bIsMTVersion ? ("Yes") : ("No"));
   sLogBuffer += sOutBuf + "\n";
 
-  sOutBuf = utils.StrFormat("%-28s%s", (std::string(platform::kAvsLibLabel) + " location:").c_str(), AvisynthInfo.sDLLPath.c_str());
+  sOutBuf = utils.StrFormat("%-27s %s", (std::string(platform::kAvsLibLabel) + " location:").c_str(), AvisynthInfo.sDLLPath.c_str());
   sLogBuffer += sOutBuf + "\n";
 
-  sOutBuf = utils.StrFormat("%-28s%s", (std::string(platform::kAvsLibLabel) + " time stamp:").c_str(), AvisynthInfo.sTimeStamp.c_str());
+  sOutBuf = utils.StrFormat("%-27s %s", (std::string(platform::kAvsLibLabel) + " time stamp:").c_str(), AvisynthInfo.sTimeStamp.c_str());
   sLogBuffer += sOutBuf + "\n";
 
   for (unsigned int uiPlugDir = 0; uiPlugDir < AvisynthInfo.vPluginDirs.size(); uiPlugDir++)
@@ -2688,16 +2717,19 @@ unsigned int CalculateFrameInterval(std::string &s_avsfile, std::string &s_error
       AVS_env->ThrowError("Script did not return a video clip:\n%s", s_avsfile.c_str());
 
     int iMTMode = 0;
-    try
+    if (AVS_env->FunctionExists("GetMTMode")) // SEt's MT build only; asked first, see above
     {
-      AVS_temp = AVS_env->Invoke("GetMTMode", false);
-      iMTMode = AVS_temp.IsInt() ? AVS_temp.AsInt() : 0;
-      if ((iMTMode > 0) && (iMTMode < 5) && Settings.bInvokeDistributor)
-        AVS_main = AVS_env->Invoke("Distributor", AVS_main);
-    }
-    catch (IScriptEnvironment::NotFound)
-    {
-      iMTMode = 0;
+      try
+      {
+        AVS_temp = AVS_env->Invoke("GetMTMode", false);
+        iMTMode = AVS_temp.IsInt() ? AVS_temp.AsInt() : 0;
+        if ((iMTMode > 0) && (iMTMode < 5) && Settings.bInvokeDistributor)
+          AVS_main = AVS_env->Invoke("Distributor", AVS_main);
+      }
+      catch (IScriptEnvironment::NotFound)
+      {
+        iMTMode = 0;
+      }
     }
 
     AVS_clip = AVS_main.AsClip();
@@ -2769,7 +2801,7 @@ unsigned int CalculateFrameInterval(std::string &s_avsfile, std::string &s_error
   catch (...)
   {
     PrintConsole(Settings.bConUseStdOut, COLOR_DEFAULT, "\r%s\r", Pad("").c_str());
-    s_error = utils.SysErrorMessage();
+    s_error = UnknownExceptionText();
     uiFrameInterval = 10;
   }
 

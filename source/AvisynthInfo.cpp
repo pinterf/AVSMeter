@@ -417,9 +417,17 @@ bool CAvisynthInfo::GetInfo(std::string s_AVSDLL, std::string &s_ErrorMsg, bool 
         AVSValue sDirs = HasUtf8Param("ListAutoloadDirs") ?
           AVS_env->Invoke("ListAutoloadDirs", AVSValue(&utf8_arg, 1), &utf8_name) :
           AVS_env->Invoke("ListAutoloadDirs", AVSValue(&foo, 0));
-        utils.StrTokenize(sDirs.AsString(""), vAutoloadDirs, "\n", false);
-        for (std::string &sDir : vAutoloadDirs)
+        std::vector<std::string> vDirs;
+        utils.StrTokenize(sDirs.AsString(""), vDirs, "\n", false);
+        // A folder can come twice (POSIX: <LD_LIBRARY_PATH entry>/avisynth is also the install's plugin
+        // folder); listed once, at its first place in the search order
+        vAutoloadDirs.clear();
+        for (std::string &sDir : vDirs)
+        {
           sDir = platform::ToUtf8(sDir); // ANSI before AviSynth+ 3.7.6
+          if (std::find(vAutoloadDirs.begin(), vAutoloadDirs.end(), sDir) == vAutoloadDirs.end())
+            vAutoloadDirs.push_back(sDir);
+        }
         bAutoloadDirsKnown = true;
       }
       catch (IScriptEnvironment::NotFound)

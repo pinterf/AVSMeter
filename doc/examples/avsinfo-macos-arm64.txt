@@ -1,0 +1,29 @@
+Log file created with:      AVSMeter 4.0 (aarch64)
+Command line switches:      -avsinfo -log
+
+[OS/Hardware info]
+Operating system:           macOS 15.8.2 (24H232), Darwin 24.6.0 (arm64)
+
+CPU:                        Apple M1 (Virtual)
+                            FP16, DOTPROD
+                            3 physical cores / 3 logical cores
+
+
+[Avisynth info]
+VersionString:              AviSynth+ 3.7.6 (r5092, master, arm64)
+VersionNumber:              3.76
+File / Product version:     3.7.6 / 3.7.6
+Interface Version:          14.1
+Multi-threading support:    Yes
+libavisynth.dylib location: /usr/local/lib/libavisynth.3.7.6.dylib
+libavisynth.dylib time stamp:2026-12-03, 18:53:13 (UTC)
+Autoload dir (AVS+, aarch64): /Users/runner/.avisynth
+Autoload dir (AVS+, aarch64): /Users/runner/.local/lib/avisynth
+Autoload dir (AVS+, aarch64): /usr/local/lib/avisynth
+
+
+[C++ 2.6 Plugins (64 Bit)]  [Version, Time stamp]
+/usr/local/lib/avisynth/libconvertstacked.dylib  [n/a, 2026-12-03]
+/usr/local/lib/avisynth/libimageseq.dylib  [n/a, 2026-12-03]
+/usr/local/lib/avisynth/libshibatch.dylib  [n/a, 2026-12-03]
+/usr/local/lib/avisynth/libtimestretch.dylib  [n/a, 2026-12-03]
