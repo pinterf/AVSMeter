@@ -1,0 +1,70 @@
+Log file created with:      AVSMeter 4.0 (aarch64)
+Script file:                /Users/runner/work/AVSMeter/AVSMeter/scripts/video.avs
+Command line switches:      -log -csv
+
+[OS/Hardware info]
+Operating system:           macOS 15.8.2 (24H232), Darwin 24.6.0 (arm64)
+
+CPU:                        Apple M1 (Virtual)
+                            NEON, FP16, DOTPROD
+                            3 physical cores / 3 logical cores
+
+
+[Avisynth info]
+VersionString:              AviSynth+ 3.7.6 (r5098, master, arm64)
+VersionNumber:              3.76
+File / Product version:     3.7.6 / 3.7.6
+Interface Version:          14.2
+Multi-threading support:    Yes
+libavisynth.dylib location: /usr/local/lib/libavisynth.3.7.6.dylib
+libavisynth.dylib time stamp: 2026-12-03, 19:40:10 (UTC)
+Autoload dir (AVS+, aarch64): /Users/runner/.avisynth
+Autoload dir (AVS+, aarch64): /Users/runner/.local/lib/avisynth
+Autoload dir (AVS+, aarch64): /usr/local/lib/avisynth
+
+
+[Clip info]
+Number of frames:                      100
+Length (hh:mm:ss.ms):         00:00:04.000
+Frame width:                           640
+Frame height:                          360
+Framerate:                          25.000 (25/1)
+Colorspace:                           YV12
+Audio channels:                          1
+Audio channel layout:                  n/a
+Audio bits/sample:                      16
+Audio sample rate:                     n/a
+Audio samples:                         n/a
+
+
+[Runtime info]
+Frames processed:                   100 (0 - 99)
+FPS (min | max | average):          66.44 | 85.36 | 76.23
+Process memory usage (max):         46 MiB
+Thread count:                       4
+CPU usage (average):                23.2%
+
+Time (elapsed):                     00:00:01.312
+
+
+[Script]
+BlankClip(length=100, width=640, height=360, fps=25, pixel_type="YV12", audio_rate=0)
+# Per-frame interpreter work keeps the run above AVSMeter's 500 ms minimum runtime
+# on any build/architecture (SIMD-independent).
+ScriptClip("""n = 0
+for (i = 1, 100000) { n = n + i }
+last""")
+
+
+[Performance data]
+       Frame    Frames/sec   Time/frame(ms)   CPU(%)   Threads   Memory(MiB)
+          10        76.561        13.061537      0.0         4            46
+          20        85.361        11.714987      0.0         4            46
+          30        73.358        13.631833      0.0         4            46
+          40        83.375        11.994037     33.1         4            46
+          50        77.438        12.913550     33.1         4            46
+          60        66.439        15.051329     33.1         4            46
+          70        73.851        13.540858     33.1         4            46
+          80        77.969        12.825533     33.2         4            46
+          90        79.633        12.557555     33.2         4            46
+         100        71.994        13.890105     33.2         4            46

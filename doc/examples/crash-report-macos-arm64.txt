@@ -1,0 +1,11 @@
+AVSMeter 4.0 (aarch64), (c) 2012-2021 Groucho2004, 2026 pinterf
+
+Query Avisynth info...
+
+AviSynth+ 3.7.6 (r5098, master, arm64) (3.7.6)
+
+Fatal error: SIGSEGV [Access violation (no permission)]
+Module:   /Users/runner/work/AVSMeter/AVSMeter/libcrashtest.dylib
+Address:  0x102be0488 (image offset 0x488)
+Accessed: 0x0
+Thread:   7095

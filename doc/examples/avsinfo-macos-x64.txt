@@ -10,13 +10,13 @@ CPU:                        Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz / Core i7 (
 
 
 [Avisynth info]
-VersionString:              AviSynth+ 3.7.6 (r5092, master, x86_64)
+VersionString:              AviSynth+ 3.7.6 (r5098, master, x86_64)
 VersionNumber:              3.76
 File / Product version:     3.7.6 / 3.7.6
-Interface Version:          14.1
+Interface Version:          14.2
 Multi-threading support:    Yes
 libavisynth.dylib location: /usr/local/lib/libavisynth.3.7.6.dylib
-libavisynth.dylib time stamp: 2026-12-03, 19:20:52 (UTC)
+libavisynth.dylib time stamp: 2026-12-03, 19:40:07 (UTC)
 Autoload dir (AVS+, x64):   /Users/runner/.avisynth
 Autoload dir (AVS+, x64):   /Users/runner/.local/lib/avisynth
 Autoload dir (AVS+, x64):   /usr/local/lib/avisynth
