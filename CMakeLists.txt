@@ -24,6 +24,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_GENERATOR MATCHES "Visual Studio|Multi-Con
 endif()
 
 project("AVSMeter" LANGUAGES CXX)
+# Lowercase like the binary (GNUInstallDirs would use the project name: share/doc/AVSMeter);
+# -DCMAKE_INSTALL_DOCDIR=... overrides it. Empty (GNUInstallDirs' "not set") is replaced too.
+if(NOT CMAKE_INSTALL_DOCDIR)
+  set(CMAKE_INSTALL_DOCDIR "share/doc/avsmeter" CACHE PATH "Documentation root (DATAROOTDIR/doc/avsmeter)" FORCE)
+endif()
 include(GNUInstallDirs)
 
 # Avoid uselessly linking to unused libraries
@@ -233,6 +238,15 @@ endif()
 
 install(TARGETS AVSMeter
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+# The documentation of the release packages (build_release.bat), in the same layout:
+# DOCDIR/CHANGELOG.md, LICENSE and DOCDIR/doc/AVSMeter.html, history.txt, *.png
+# (AVSMeter.html links its images in its own folder and ../CHANGELOG.md).
+file(GLOB AVSMETER_DOC_IMAGES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/doc/*.png")
+install(FILES CHANGELOG.md LICENSE
+        DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+install(FILES doc/AVSMeter.html doc/history.txt ${AVSMETER_DOC_IMAGES}
+        DESTINATION "${CMAKE_INSTALL_DOCDIR}/doc")
 
 # uninstall target
 configure_file(

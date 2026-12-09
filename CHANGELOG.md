@@ -2,6 +2,9 @@
 
 Source, issues, updates: https://github.com/pinterf/AVSMeter
 
+Maintained and further developed by Ferenc Pintér ([pinterf](https://github.com/pinterf));
+originally written by Groucho2004.
+
 Versions now have two parts (4.0, 4.1, ...). Releases up to 3.0.9.0 by
 Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 

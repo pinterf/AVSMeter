@@ -424,6 +424,12 @@ download the libcpuid 0.8.2 release archive at configure time (network access) a
 build it as a static library; `-DAVSMETER_SYSTEM_LIBCPUID=ON` uses the system's
 libcpuid via pkg-config instead. Linux needs AviSynth+ (`libavisynth.so`) at run time.
 
+`cmake --install <build dir>` installs `avsmeter` into `bin` and the documentation
+into `share/doc/avsmeter` (`CHANGELOG.md`, `LICENSE`, and `doc/` with
+`AVSMeter.html`, `history.txt` and the images, the layout of the release packages);
+`-DCMAKE_INSTALL_DOCDIR=...` changes the folder. `cmake --build <build dir> --target
+uninstall` removes them again.
+
 Windows on ARM64 is cross-compiled on x64 Windows with
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (UCRT flavour, plus Ninja), not
 MSVC: the AviSynth+ ARM64 build uses llvm-mingw, and AVSMeter talks to it through
