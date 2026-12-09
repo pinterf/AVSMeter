@@ -1533,6 +1533,23 @@ static void ReportClipInfo(const VideoInfo &AVS_vidinfo, bool bAudioOnly, int64_
       case VideoInfo::CS_YUVA444PS:   sOutBuf = " YUVA444PS"; break;
       case VideoInfo::CS_YUVA422PS:   sOutBuf = " YUVA422PS"; break;
       case VideoInfo::CS_YUVA420PS:   sOutBuf = " YUVA420PS"; break;
+      // 16 bit float (half), AviSynth+ V15
+      case VideoInfo::CS_YUV444PH:    sOutBuf = "  YUV444PH"; break;
+      case VideoInfo::CS_YUV422PH:    sOutBuf = "  YUV422PH"; break;
+      case VideoInfo::CS_YUV420PH:    sOutBuf = "  YUV420PH"; break;
+      case VideoInfo::CS_YUV440PH:    sOutBuf = "  YUV440PH"; break;
+      case VideoInfo::CS_YUV411PH:    sOutBuf = "  YUV411PH"; break;
+      case VideoInfo::CS_YUV410PH:    sOutBuf = "  YUV410PH"; break;
+      case VideoInfo::CS_YH:          sOutBuf = "        YH"; break;
+      case VideoInfo::CS_RGBPH:       sOutBuf = "     RGBPH"; break;
+      case VideoInfo::CS_RGBAPH:      sOutBuf = "    RGBAPH"; break;
+      case VideoInfo::CS_YUVA444PH:   sOutBuf = " YUVA444PH"; break;
+      case VideoInfo::CS_YUVA422PH:   sOutBuf = " YUVA422PH"; break;
+      case VideoInfo::CS_YUVA420PH:   sOutBuf = " YUVA420PH"; break;
+      case VideoInfo::CS_YUVA440PH:   sOutBuf = " YUVA440PH"; break;
+      case VideoInfo::CS_YUVA411PH:   sOutBuf = " YUVA411PH"; break;
+      case VideoInfo::CS_YUVA410PH:   sOutBuf = " YUVA410PH"; break;
+      case VideoInfo::CS_YAH:         sOutBuf = "       YAH"; break;
       case VideoInfo::CS_RAW32:       sOutBuf = "     RAW32"; break;
       case VideoInfo::CS_YUV9:        sOutBuf = "      YUV9"; break;
       default:                        sOutBuf = "   Unknown";
