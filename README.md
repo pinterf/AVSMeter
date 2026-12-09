@@ -61,8 +61,8 @@ silicon and Intel, `libavisynth.dylib`); see
 [Building with CMake](#building-with-cmake-windows-linux-macos),
 [Linux notes](#linux-notes) and [macOS](#macos). Audio can be benchmarked with `-audio` / `-av`; see
 [Audio benchmarking](#audio-benchmarking). GPU sensors work on Linux too; see
-[GPU sensors on Linux](#gpu-sensors-on-linux). The current release is **v4.1
-(20261203)** (two-part version numbers since v4.0); see
+[GPU sensors on Linux](#gpu-sensors-on-linux). The current release is **v4.2
+(20261209)** (two-part version numbers since v4.0); see
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Links and documentation
