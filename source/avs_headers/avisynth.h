@@ -70,6 +70,12 @@
 //               C API V14 additions in parallel (see avisynth_c.h)
 // 20261109  V14.1 Frame properties: _Range is the stored key (ITU-T H.273: 0 limited, 1 full), _ColorRange is its
 //               older name with 0 and 1 swapped, an alias of the same key. No API change.
+// 20261203  V14.2 Scripts: a UTF-8 BOM at the start of a script (Import, Eval, also a host's Eval text) marks it
+//               as UTF-8: the BOM is skipped, and in such a script an optional [utf8]b parameter that the
+//               script did not pass gets true (core and plugin functions alike). No API change.
+// 20261206  V15 Float16 (half precision float) samples: CS_Sample_Bits_F16 (sample bits code 3), CS_xxxPH, CS_YH,
+//               CS_YAH constants. BitsPerComponent() is 16 and ComponentSize() is 2 for them, as for 16 bit integer:
+//               new VideoInfo::IsFloat16 (16 bit float) and IsFloatSample (32 or 16 bit float) tell the sample type.
 
 // http://avisynth.nl
 
@@ -106,8 +112,8 @@
 // graphical user interfaces.
 
 
-#ifndef __AVISYNTH_14_H__
-#define __AVISYNTH_14_H__
+#ifndef __AVISYNTH_15_H__
+#define __AVISYNTH_15_H__
 
 #include "avs/config.h"
 #include "avs/capi.h"
@@ -140,8 +146,8 @@ enum AvsVersion {
   AVISYNTH_CLASSIC_INTERFACE_VERSION_25 = 3,
   AVISYNTH_CLASSIC_INTERFACE_VERSION_26BETA = 5,
   AVISYNTH_CLASSIC_INTERFACE_VERSION = 6,
-  AVISYNTH_INTERFACE_VERSION = 14,
-  AVISYNTHPLUS_INTERFACE_BUGFIX_VERSION = 1 // reset to zero whenever the normal interface version bumps
+  AVISYNTH_INTERFACE_VERSION = 15,
+  AVISYNTHPLUS_INTERFACE_BUGFIX_VERSION = 0 // reset to zero whenever the normal interface version bumps
 };
 
 /* Compiler-specific crap */
@@ -213,7 +219,7 @@ enum AvsPlane {
   PLANAR_B_ALIGNED = PLANAR_B | PLANAR_ALIGNED,
 };
 
-class AvisynthError /* exception */ {
+class AVS_EXCEPTION_EXPORT AvisynthError /* exception */ {
 public:
   const char* const msg;
   AvisynthError(const char* _msg) : msg(_msg) {}
@@ -500,9 +506,13 @@ struct AVS_Linkage {
   // V14
   PFunction     (AVSValue::*AVSValue_AsFunction)() const;
 
+  // V15
+  bool          (VideoInfo::*IsFloat16)() const;
+  bool          (VideoInfo::*IsFloatSample)() const;
+
   /**********************************************************************/
   // Reserve pointer space for Avisynth+
-  void          (VideoInfo::* reserved2[64 - 36])();
+  void          (VideoInfo::* reserved2[64 - 38])();
   /**********************************************************************/
 
   // AviSynth Neo additions
@@ -677,7 +687,8 @@ struct VideoInfo {
               000 => 8
               001 => 16
               010 => 32 (float)
-              011,100 => reserved
+              011 => 16 (float, half precision), V15
+              100 => reserved
               101 => 10 bits
               110 => 12 bits
               111 => 14 bits
@@ -730,6 +741,7 @@ struct VideoInfo {
     CS_Sample_Bits_14    = 7 << CS_Shift_Sample_Bits,
     CS_Sample_Bits_16    = 1 << CS_Shift_Sample_Bits,
     CS_Sample_Bits_32    = 2 << CS_Shift_Sample_Bits,
+    CS_Sample_Bits_F16   = 3 << CS_Shift_Sample_Bits, // 16 bit float (half), V15
 
     CS_PLANAR_MASK       = CS_PLANAR | CS_INTERLEAVED | CS_YUV | CS_BGR | CS_YUVA
                            | CS_Sample_Bits_Mask | CS_Sub_Width_Mask | CS_Sub_Height_Mask,
@@ -909,7 +921,26 @@ struct VideoInfo {
     CS_YA16 = CS_GENERIC_YA | CS_Sample_Bits_16, // Y plus alpha 4:0:0 16bit samples
     CS_YAS  = CS_GENERIC_YA | CS_Sample_Bits_32, // Y plus alpha 4:0:0 32bit samples, float
 
-    CS_YS  = CS_Y32 // Y   4:0:0 32bit samples, float
+    CS_YS  = CS_Y32, // Y   4:0:0 32bit samples, float
+
+    // 16 bit float (half) samples, V15. BitsPerComponent() 16, ComponentSize() 2: check IsFloat16()
+    CS_YUV444PH   = CS_GENERIC_YUV444  | CS_Sample_Bits_F16, // YUV 4:4:4 16bit float samples
+    CS_YUV422PH   = CS_GENERIC_YUV422  | CS_Sample_Bits_F16, // YUV 4:2:2 16bit float samples
+    CS_YUV420PH   = CS_GENERIC_YUV420  | CS_Sample_Bits_F16, // YUV 4:2:0 16bit float samples
+    CS_YUV440PH   = CS_GENERIC_YUV440  | CS_Sample_Bits_F16, // YUV 4:4:0 16bit float samples
+    CS_YUV411PH   = CS_GENERIC_YUV411  | CS_Sample_Bits_F16, // YUV 4:1:1 16bit float samples
+    CS_YUV410PH   = CS_GENERIC_YUV410  | CS_Sample_Bits_F16, // YUV 4:1:0 16bit float samples
+    CS_YH         = CS_GENERIC_Y       | CS_Sample_Bits_F16, // Y   4:0:0 16bit float samples
+    CS_RGBPH      = CS_GENERIC_RGBP    | CS_Sample_Bits_F16, // Planar RGB 16bit float samples
+    CS_RGBAPH     = CS_GENERIC_RGBAP   | CS_Sample_Bits_F16, // Planar RGBA 16bit float samples
+    CS_YUVA444PH  = CS_GENERIC_YUVA444 | CS_Sample_Bits_F16, // YUVA 4:4:4 16bit float samples
+    CS_YUVA422PH  = CS_GENERIC_YUVA422 | CS_Sample_Bits_F16, // YUVA 4:2:2 16bit float samples
+    CS_YUVA420PH  = CS_GENERIC_YUVA420 | CS_Sample_Bits_F16, // YUVA 4:2:0 16bit float samples
+    CS_YUVA440PH  = CS_GENERIC_YUVA440 | CS_Sample_Bits_F16, // YUVA 4:4:0 16bit float samples
+    CS_YUVA411PH  = CS_GENERIC_YUVA411 | CS_Sample_Bits_F16, // YUVA 4:1:1 16bit float samples
+    CS_YUVA410PH  = CS_GENERIC_YUVA410 | CS_Sample_Bits_F16, // YUVA 4:1:0 16bit float samples
+    CS_YAH        = CS_GENERIC_YA      | CS_Sample_Bits_F16  // Y plus alpha 4:0:0 16bit float samples
+    // no packed RGB with 16 bit float samples
   };
 
   int pixel_type;                // changed to int as of 2.5
@@ -1085,6 +1116,11 @@ struct VideoInfo {
   bool IsYA() const AVS_BakedCode( return AVS_LinkCallOptDefault(IsYA, false) )
   bool Is410() const AVS_BakedCode( return AVS_LinkCallOptDefault(Is410, false) )
   bool Is411() const AVS_BakedCode( return AVS_LinkCallOpt(Is411, IsYV411) )
+
+  // v15: 16 bit float (half) samples. BitsPerComponent() is 16 for them, as for 16 bit integer.
+  bool IsFloat16() const AVS_BakedCode( return AVS_LinkCallOptDefault(IsFloat16, false) )
+  // v15: float samples, 32 or 16 bit. On an older core: BitsPerComponent() == 32
+  bool IsFloatSample() const AVS_BakedCode( return AVS_LinkCallOptDefault(IsFloatSample, BitsPerComponent() == 32) )
 
 }; // end struct VideoInfo
 
@@ -1507,7 +1543,9 @@ public:
 private:
 
   short type;  // 'a'rray, 'c'lip, 'b'ool, 'i'nt, 'f'loat, 's'tring, 'v'oid, fu'n'ction, 'l'ong, 'd'ouble
-  short array_size;
+               // 'A': an array of more than 32767 elements (IsArray, ArraySize, GetType: an array)
+  short array_size; // 'A' (large array): 32767, ArraySize() gives the true size
+  // sizeof(AVSValue): 16 on 64 bit (4 unused bytes before the union), 8 on 32 bit (no spare bytes)
   union {
     IClip* clip;
     bool boolean;
@@ -1565,6 +1603,28 @@ public:
   void            CONSTRUCTOR10(const AVSValue& v, bool no_deep_arrays);
   AVSValue(const AVSValue& v, bool no_deep_arrays);
   void            Assign2(const AVSValue* src, bool init, bool no_deep_arrays);
+
+  // Script engine in-place array editing (core only, no layout change). Valid on a value the caller owns
+  // exclusively: arrays are deep-copied on every copy, so a variable's stored array has no other owner.
+  void            SwapContent(AVSValue& other); // raw swap of the two values: nothing copied, released or freed
+  AVSValue*       ArrayDataMutable(); // the elements of an array, nullptr if not an array
+  void            ArrayReplaceStorage(AVSValue* new_array, int new_size); // frees the old element storage (with its elements)
+
+  // Array element storage (core only). Up to 32767 elements: type 'a', array_size is the size, as plugins and
+  // the inline C API helpers read it. More: type 'A' (a reader testing type == 'a' sees no array), array_size
+  // 32767, the size in a header element in front of the elements (in storage the core allocated: only 'A' values
+  // are read there). IsArray, ArraySize, GetType and operator[] handle both. Element storage that an owned array
+  // takes over (SetArrayStorage, ArrayReplaceStorage) must come from ArrayStorageNew.
+  static constexpr int ArrayMaxSize = 0x7FFFFFFE; // the size is an int, and one more must not overflow
+  static AVSValue* ArrayStorageNew(int size);
+  static void      ArrayStorageDelete(const AVSValue* elements, bool large); // large: the array had type 'A'
+  void             SetArrayStorage(AVSValue* elements, int size); // this becomes the array: type, size, pointer
+
+  // Core only moves (no layout change: plugins and the C API copy through AVS_Linkage as before).
+  // The source is left void. noexcept: std::vector<AVSValue> moves its elements when it grows.
+  AVSValue(AVSValue&& other) noexcept;
+  AVSValue&       operator=(AVSValue&& other) noexcept;
+  static AVSValue ArrayFromMoved(AVSValue* src, int size); // an array taking over src[0..size-1] (left void)
 
 #endif
 }; // end class AVSValue
@@ -1691,7 +1751,7 @@ public:
   virtual void ThrowError(const char* fmt, ...) = 0;
 #endif
 
-  class NotFound /*exception*/ {};  // thrown by Invoke and GetVar
+  class AVS_EXCEPTION_EXPORT NotFound /*exception*/ {};  // thrown by Invoke and GetVar
 
   typedef AVSValue (__cdecl *ApplyFunc)(AVSValue args, void* user_data, IScriptEnvironment* env);
 
@@ -2162,4 +2222,4 @@ AVSC_API(IScriptEnvironment2*, CreateScriptEnvironment2)(int version = AVISYNTH_
 
 #pragma pack(pop)
 
-#endif //__AVISYNTH_14_H__
+#endif //__AVISYNTH_15_H__
