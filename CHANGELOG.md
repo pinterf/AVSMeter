@@ -8,6 +8,25 @@ originally written by Groucho2004.
 Versions now have two parts (4.0, 4.1, ...). Releases up to 3.0.9.0 by
 Groucho2004 are listed in the original [doc/history.txt](doc/history.txt).
 
+## v4.2 (20261209)
+
+### New
+
+- AviSynth+ interface V15 headers: the 16 bit float (half precision) formats
+  are shown by name in the clip info (`YUV420PH`, `YH`, `RGBPH`, `YUVA444PH`,
+  `YAH`, ...) instead of "Unknown".
+- `cmake --install` also installs the documentation (`share/doc/avsmeter`:
+  `CHANGELOG.md`, `LICENSE`, `doc/AVSMeter.html`, `history.txt`, images), as
+  laid out in the release packages.
+- The documentation names the maintainer's GitHub page next to the project's.
+
+### Fixes
+
+- Linux on ARM: the physical core count comes from the kernel's lists of the
+  CPUs sharing a core (`topology/thread_siblings_list`, as `lscpu`), no longer
+  from the core numbers, which may restart on each die or cluster and then gave
+  too few cores.
+
 ## v4.1 (20261203)
 
 ### New
