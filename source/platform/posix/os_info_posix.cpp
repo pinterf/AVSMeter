@@ -217,29 +217,21 @@ bool platform::GetOsCpuInfo(OsCpuInfo &)
 
 
 #if defined(__linux__)
-// A core is a distinct (package, cluster, core) in /sys/devices/system/cpu/cpuN/topology:
-// SMT threads share it, cores of separate clusters (big.LITTLE) have their own.
+// A core is a distinct /sys/devices/system/cpu/cpuN/topology/thread_siblings_list (core_cpus_list
+// from kernel 5.3 on, the old name is kept): the kernel's list of the CPUs sharing that core, so the
+// SMT threads of a core give the same string. Unlike a (package, cluster, core_id) key it does not
+// rest on how core_id is numbered, which may restart per die or cluster. lscpu counts it this way.
+// The list names all CPUs of the core, also those outside v_cpus: one entry per core of v_cpus.
 int platform::OsCoreCount(const std::vector<int> &v_cpus)
 {
   std::set<std::string> cores;
   for (int iCpu : v_cpus)
   {
-    std::string sDir = "/sys/devices/system/cpu/cpu" + std::to_string(iCpu) + "/topology/";
-    std::string sKey;
-    for (const char *pszFile : { "physical_package_id", "cluster_id", "core_id" })
-    {
-      std::ifstream file(sDir + pszFile);
-      std::string sValue;
-      if (!(file >> sValue))
-      {
-        if (std::string(pszFile) == "cluster_id") // kernel 5.16+
-          sValue = "-";
-        else
-          return 0;
-      }
-      sKey += sValue + "/";
-    }
-    cores.insert(sKey);
+    std::ifstream file("/sys/devices/system/cpu/cpu" + std::to_string(iCpu) + "/topology/thread_siblings_list");
+    std::string sSiblings;
+    if (!std::getline(file, sSiblings) || sSiblings.empty())
+      return 0;
+    cores.insert(sSiblings);
   }
   return (int)cores.size();
 }
